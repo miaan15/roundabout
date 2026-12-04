@@ -1,0 +1,113 @@
+#!/bin/sh
+
+tcc_repo="https://repo.or.cz/tinycc.git"
+tcc_dir="tinycc"
+tcc="$tcc_dir/tcc"
+
+clean=
+
+for opt do
+  case "$opt" in
+  --clean)
+    clean=yes
+  ;;
+  *)
+    echo "hel nah, something wrong about your opts"
+    exit 1
+  ;;
+  esac
+done
+
+config() {
+  # tcc
+  echo "Doing TinyCC..."
+  ok_tcc=1
+
+  if [ ! -e "$tcc_dir" ]; then
+    echo "Cloning TinyCC..."
+    git clone --depth=1 "$tcc_repo"
+  fi
+
+  if [ ! -e "$tcc_dir/config.mak" ]; then
+    echo "Configuring TinyCC..."
+    cd "$tcc_dir"
+    if ! ( ./configure ); then
+      ok_tcc=
+    fi
+    cd ..
+  fi
+
+  if [ -n "$ok_tcc" ] && [ ! -e "$tcc" ]; then
+    echo "Building TinyCC..."
+    if ! ( make -C "$tcc_dir" ); then
+      ok_tcc=
+    fi
+  fi
+
+  if [ -n "$ok_tcc" ]; then
+    echo "Ok TinyCC"
+  else
+    echo "Error while doing TinyCC"
+    exit 1
+  fi
+
+  # clangd
+  echo "Generating .clangd..."
+
+  case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    abs_tcc_dir="$(cd "$tcc_dir" && pwd -W 2>/dev/null || pwd)"
+    cat > .clangd <<EOF
+CompileFlags:
+  Add:
+    - -xc
+    - -std=c99
+    - -nostdinc
+    - -isystem
+    - $abs_tcc_dir/win32/include
+    - -isystem
+    - $abs_tcc_dir/win32/include/winapi
+    - -isystem
+    - $abs_tcc_dir/include
+EOF
+  ;;
+  *)
+    cat > .clangd <<EOF
+CompileFlags:
+  Add:
+    - -xc
+    - -std=c99
+    - -isystem
+    - $abs_tcc_dir/include
+EOF
+  ;;
+  esac
+  echo "Ok .clangd"
+
+  echo "Ok Config"
+  exit 0
+}
+
+clean() {
+  echo "Cleaning..."
+
+  # tcc
+  if [ -e "$tcc_dir" ]; then
+    cd "$tcc_dir"
+    git clean -fdX
+    cd ..
+  fi
+
+  # clangd
+  rm -f .clangd
+
+  echo "Ok cleaning..."
+
+  exit 0
+}
+
+if [ -n "$clean" ]; then
+  clean
+fi
+
+config

@@ -1,0 +1,5 @@
+*.exe
+*.out
+roundabout
+tinycc/
+.clangd

@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+name="roundabout"
+
+build_args=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --) shift; break
+    ;;
+    *) build_args="$build_args $1"; shift
+    ;;
+  esac
+done
+
+./build "$build_args"
+
+"./$name"
