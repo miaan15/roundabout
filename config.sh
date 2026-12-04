@@ -52,12 +52,14 @@ config() {
   fi
 
   # clangd
-  echo "Generating .clangd..."
+  if [ ! -e ".clangd" ]; then
+    echo "Generating .clangd..."
 
-  case "$(uname -s)" in
-  MINGW*|MSYS*|CYGWIN*)
     abs_tcc_dir="$(cd "$tcc_dir" && pwd -W 2>/dev/null || pwd)"
-    cat > .clangd <<EOF
+
+    case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      cat > .clangd <<EOF
 CompileFlags:
   Add:
     - -xc
@@ -69,19 +71,24 @@ CompileFlags:
     - $abs_tcc_dir/win32/include/winapi
     - -isystem
     - $abs_tcc_dir/include
+    - -I
+    - src
 EOF
-  ;;
-  *)
-    cat > .clangd <<EOF
+    ;;
+    *)
+      cat > .clangd <<EOF
 CompileFlags:
   Add:
     - -xc
     - -std=c99
     - -isystem
     - $abs_tcc_dir/include
+    - -I
+    - src
 EOF
-  ;;
-  esac
+    ;;
+    esac
+  fi
   echo "Ok .clangd"
 
   echo "Ok Config"

@@ -1,5 +1,5 @@
-#ifndef MACRO_H
-#define MACRO_H
+#ifndef DEF_H
+#define DEF_H
 
 #include <stdint.h>
 #include <stddef.h>

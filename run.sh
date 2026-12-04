@@ -13,6 +13,6 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-./build "$build_args"
+./build.sh "$build_args"
 
 "./$name"
