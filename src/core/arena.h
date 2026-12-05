@@ -1,5 +1,5 @@
-#ifndef ARENA_H
-#define ARENA_H
+#ifndef CORE_ARENA_H
+#define CORE_ARENA_H
 
 #include "mem.h"
 
@@ -11,13 +11,14 @@
 #endif
 
 typedef struct {
-    void *buf;
-    usize size;
-    usize head;
+    void    *buf;
+    usize   size;
+    usize   head;
 } Arena;
 
-internal void arena_init(Arena *a, usize size) {
+INTERNAL void arena_init(Arena *a, usize size) {
     assert(a != NULL);
+    assert(a->buf == NULL);
     assert(size > 0);
 
 #if PLATFORM_WINDOWS
@@ -59,7 +60,7 @@ internal void arena_init(Arena *a, usize size) {
 #endif
 }
 
-internal void arena_destroy(Arena *a) {
+INTERNAL void arena_destroy(Arena *a) {
     assert(a != NULL);
     assert(a->buf != NULL);
 
@@ -80,7 +81,7 @@ internal void arena_destroy(Arena *a) {
     a->head = 0;
 }
 
-internal void arena_reset(Arena *a) {
+INTERNAL void arena_reset(Arena *a) {
     assert(a != NULL);
     assert(a->buf != NULL);
 
@@ -88,12 +89,12 @@ internal void arena_reset(Arena *a) {
     a->head = 0;
 }
 
-internal void *arena_alloc(Arena *a, usize size) {
+INTERNAL void *arena_alloc(Arena *a, usize size) {
     assert(a != NULL);
     assert(a->buf != NULL);
     assert(size > 0);
 
-    usize align = 16;
+    usize align = 16; // alignment of float-128
     usize offset = align_up(a->head, align);
     if (offset + size > a->size) {
         // TODO log error
@@ -108,11 +109,11 @@ internal void *arena_alloc(Arena *a, usize size) {
     return res;
 }
 
-internal void arena_init_over(Arena *a, void *ptr, usize size) {
+INTERNAL void arena_init_over(Arena *a, void *ptr, usize size) {
     assert(a != NULL);
     assert(ptr != NULL);
     assert(size > 0);
-    ASSERT_VALID_BUF(ptr, size);
+    assert_valid_buf(ptr, size);
 
     a->buf = ptr;
     a->size = size;

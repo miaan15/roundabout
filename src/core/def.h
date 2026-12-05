@@ -1,5 +1,5 @@
-#ifndef DEF_H
-#define DEF_H
+#ifndef CORE_DEF_H
+#define CORE_DEF_H
 
 #include <assert.h>
 #include <stdalign.h>
@@ -9,9 +9,10 @@
 #include <float.h>
 
 //
-#define internal        static
-#define global          static
-#define local_persist   static
+#define INTERNAL        static
+#define INLINE          inline
+#define GLOBAL          static
+#define LOCAL_PERSIST   static
 
 // Platform
 #define PLATFORM_WINDOWS        0
