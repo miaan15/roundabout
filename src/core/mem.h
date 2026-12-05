@@ -6,13 +6,13 @@
 #include <string.h>
 
 #define KB(x) ((usize)(x) * 1024ULL)
-#define MB(x) (KB(x) * 1024ULL)
-#define GB(x) (MB(x) * 1024ULL)
+#define MB(x) (KB(x)      * 1024ULL)
+#define GB(x) (MB(x)      * 1024ULL)
 
 #define align_up(x, align)   (((x) + ((align) - 1)) & ~((align) - 1))
 #define align_down(x, align) ((x) & ~((align) - 1))
 
-#define assert_valid_buf(buf, size) \
+#define assert_valid_buf(ptr, size) \
     assert(((volatile char *)ptr)[size - 1] == ((volatile char *)ptr)[size - 1]);
 
 INLINE void mem_set(void *buf, char val, usize size) {

@@ -1,10 +1,10 @@
 #ifndef CORE_STRING_H
 #define CORE_STRING_H
 
-#include "runtime.h"
+#include "def.h"
+#include "mem.h"
 
 // C-String utils
-// FIXME need more optimize
 INLINE i32 cstring_len(const char *cstr) {
     return strlen(cstr);
 }
@@ -45,72 +45,22 @@ typedef struct {
 } String;
 
 typedef struct {
-    usize   string_size;
+    usize   str_size;
     char    *buf;
     i32     cap;
     i32     head;
 } StringSys;
 
-typedef struct {
-    usize   string_size;
-    i32     cap;
-} StringSysDesc;
-
 GLOBAL StringSys string_sys;
 
-INTERNAL void string_sys_init(StringSysDesc *desc) {
-    string_sys.string_size  = desc->string_size + 1; // for null-terminator
-    string_sys.buf          = omni_arena_alloc((desc->string_size + 1) * desc->cap);
-    string_sys.cap          = desc->cap;
-    string_sys.head         = 0;
-}
+// string_sys init is handled in runtime.h
 
-INTERNAL String string_new(const char *cstr) {
-    // if cstr == NULL, then it will just create an empty string
-    // since cstring_len(NULL) will return 0, all logics should be all fine
+// string() is the only function that create String in place,
+// without touching the string_sys's memory
+INLINE String string(const char *cstr) {
+    assert(cstr != NULL);
     i32 len = cstring_len(cstr);
-    if (len > string_sys.string_size - 1) {
-        len = string_sys.string_size - 1;
-    }
-
-    i32 idx = string_sys.head;
-    char *string_buf = string_sys.buf + (idx * string_sys.string_size);
-
-    mem_copy(string_buf, cstr, len);
-    string_buf[len] = '\0';
-
-    string_sys.head = (string_sys.head + 1) % string_sys.cap;
-
-    return (String){ string_buf, len };
-}
-
-INTERNAL String string_copy(String str) {
-    assert(str.buf != NULL);
-
-    i32 idx = string_sys.head;
-    char *string_buf = string_sys.buf + (idx * string_sys.string_size);
-
-    mem_copy(string_buf, str.buf, str.len + 1);
-
-    string_sys.head = (string_sys.head + 1) % string_sys.cap;
-
-    return (String){ string_buf, str.len };
-}
-
-INTERNAL String string_concat(String a, String b) {
-    assert(a.buf != NULL);
-    assert(b.buf != NULL);
-
-    i32 idx = string_sys.head;
-    char *string_buf = string_sys.buf + (idx * string_sys.string_size);
-
-    mem_copy(string_buf + 0    , a.buf, a.len);
-    mem_copy(string_buf + a.len, b.buf, b.len);
-    string_buf[a.len + b.len] = '\0';
-
-    string_sys.head = (string_sys.head + 1) % string_sys.cap;
-
-    return (String){ string_buf, a.len + b.len };
+    return (String){ (char *)cstr, len };
 }
 
 INLINE char string_get(String str, i32 idx) {
@@ -144,6 +94,100 @@ INLINE bool string_equal(String a, String b) {
         }
     }
     return true;
+}
+
+INLINE i32 string_copy_raw(char *dest, usize dest_size, String str) {
+    assert(str.buf != NULL);
+    assert_valid_buf(dest, dest_size);
+
+    i32 len = str.len;
+    if (dest_size > 0 && len > dest_size - 1) {
+        // TODO log warn
+        len = dest_size - 1;
+    }
+    assert_valid_buf(dest, len);
+
+    mem_copy(dest, str.buf, len + 1);
+
+    return len;
+}
+
+INLINE i32 string_concat_raw(char *dest, usize dest_size, String a, String b) {
+    assert(a.buf != NULL);
+    assert(b.buf != NULL);
+    assert_valid_buf(dest, dest_size);
+
+    i32 len = a.len + b.len;
+    if (dest_size > 0 && len > dest_size - 1) {
+        // TODO log warn
+        len = dest_size - 1;
+    }
+    assert_valid_buf(dest, len);
+
+    mem_copy(dest + 0    , a.buf, a.len);
+    mem_copy(dest + a.len, b.buf, b.len);
+    dest[len] = '\0';
+
+    return len;
+}
+
+INLINE i32 string_format_raw(char *dest, usize dest_size, String format, va_list args) {
+    assert(format.buf != NULL);
+    assert_valid_buf(dest, dest_size);
+
+    // FIXME
+
+    i32 len = 0; // FIXME
+    if (dest_size > 0 && len > dest_size - 1) {
+        // TODO log warn
+        len = dest_size - 1;
+    }
+    assert_valid_buf(dest, len);
+
+    return 0; // FIXME
+}
+
+INTERNAL String string_copy(String str) {
+    assert(str.buf != NULL);
+
+    i32 idx = string_sys.head;
+    char *str_buf = string_sys.buf + (idx * string_sys.str_size);
+
+    i32 len = string_copy_raw(str_buf, string_sys.str_size, str);
+
+    string_sys.head = (string_sys.head + 1) % string_sys.cap;
+
+    return (String){ str_buf, len };
+}
+
+INTERNAL String string_concat(String a, String b) {
+    assert(a.buf != NULL);
+    assert(b.buf != NULL);
+
+    i32 idx = string_sys.head;
+    char *str_buf = string_sys.buf + (idx * string_sys.str_size);
+
+    i32 len = string_concat_raw(str_buf, string_sys.str_size, a, b);
+
+    string_sys.head = (string_sys.head + 1) % string_sys.cap;
+
+    return (String){ str_buf, len };
+}
+
+INTERNAL String string_format(String format, ...) {
+    assert(format.buf != NULL);
+
+    i32 idx = string_sys.head;
+    char *str_buf = string_sys.buf + (idx * string_sys.str_size);
+
+    va_list args;
+    va_start(args, format);
+    i32 len = string_format_raw(str_buf, string_sys.str_size, format, args);
+    va_end(args);
+
+    string_sys.head = (string_sys.head + 1) % string_sys.cap;
+
+    return (String){ str_buf, len };
 }
 
 #endif
