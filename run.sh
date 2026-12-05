@@ -15,4 +15,6 @@ done
 
 ./build.sh "$build_args"
 
-"./$name"
+cmd="./$name"
+echo "$cmd"
+$cmd

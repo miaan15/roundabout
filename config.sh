@@ -65,12 +65,14 @@ CompileFlags:
     - -xc
     - -std=c99
     - -nostdinc
+    - -fno-builtin
+    - -D__NO_ISOCEXT
+    - -isystem
+    - $abs_tcc_dir/include
     - -isystem
     - $abs_tcc_dir/win32/include
     - -isystem
     - $abs_tcc_dir/win32/include/winapi
-    - -isystem
-    - $abs_tcc_dir/include
     - -I
     - src
 EOF
@@ -81,6 +83,8 @@ CompileFlags:
   Add:
     - -xc
     - -std=c99
+    - -fno-builtin
+    - -D__NO_ISOCEXT
     - -isystem
     - $abs_tcc_dir/include
     - -I
