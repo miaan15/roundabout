@@ -11,12 +11,12 @@
 #endif
 
 typedef struct {
-    void    *buf;
+    void*   buf;
     usize   size;
     usize   head;
 } Arena;
 
-INTERNAL void arena_init(Arena *a, usize size) {
+INTERNAL void arena_init(Arena* a, usize size) {
     assert(a != NULL);
     assert(a->buf == NULL);
     assert(size > 0);
@@ -26,7 +26,7 @@ INTERNAL void arena_init(Arena *a, usize size) {
     GetSystemInfo(&sys_info);
     usize pages_size = align_up(size, (usize)sys_info.dwPageSize);
 
-    void *buf = VirtualAlloc(
+    void* buf = VirtualAlloc(
         NULL,
         pages_size,
         MEM_RESERVE | MEM_COMMIT | MEM_LARGE_PAGES,
@@ -42,7 +42,7 @@ INTERNAL void arena_init(Arena *a, usize size) {
 #elif PLATFORM_POSIX
     usize pages_size = align_up(size, (usize)sysconf(_SC_PAGESIZE));
 
-    void *buf = mmap(
+    void* buf = mmap(
         NULL,
         pages_size,
         PROT_READ | PROT_WRITE,
@@ -60,7 +60,7 @@ INTERNAL void arena_init(Arena *a, usize size) {
 #endif
 }
 
-INTERNAL void arena_destroy(Arena *a) {
+INTERNAL void arena_destroy(Arena* a) {
     assert(a != NULL);
     assert(a->buf != NULL);
 
@@ -81,7 +81,7 @@ INTERNAL void arena_destroy(Arena *a) {
     a->head = 0;
 }
 
-INTERNAL void arena_reset(Arena *a) {
+INTERNAL void arena_reset(Arena* a) {
     assert(a != NULL);
     assert(a->buf != NULL);
 
@@ -89,7 +89,7 @@ INTERNAL void arena_reset(Arena *a) {
     a->head = 0;
 }
 
-INTERNAL void *arena_alloc(Arena *a, usize size) {
+INTERNAL void* arena_alloc(Arena* a, usize size) {
     assert(a != NULL);
     assert(a->buf != NULL);
     assert(size > 0);
@@ -104,12 +104,12 @@ INTERNAL void *arena_alloc(Arena *a, usize size) {
 
     a->head = offset + size;
 
-    void *res = (char*)a->buf + offset;
+    void* res = (char*)a->buf + offset;
 
     return res;
 }
 
-INTERNAL void arena_init_over(Arena *a, void *ptr, usize size) {
+INTERNAL void arena_init_over(Arena* a, void* ptr, usize size) {
     assert(a != NULL);
     assert(ptr != NULL);
     assert(size > 0);

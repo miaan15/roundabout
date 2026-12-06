@@ -13,19 +13,19 @@
 #define align_down(x, align) ((x) & ~((align) - 1))
 
 #define assert_valid_buf(ptr, size) \
-    assert(((volatile char *)ptr)[size - 1] == ((volatile char *)ptr)[size - 1]);
+    assert(((volatile char*)ptr)[size - 1] == ((volatile char*)ptr)[size - 1]);
 
-INLINE void mem_set(void *buf, char val, usize size) {
+INLINE void mem_set(void* buf, char val, usize size) {
     if (size == 0) { return; }
     memset(buf, val, size);
 }
 
-INLINE void mem_zero(void *buf, usize size) {
+INLINE void mem_zero(void* buf, usize size) {
     if (size == 0) { return; }
     mem_set(buf, 0, size);
 }
 
-INLINE void mem_copy(void *restrict to, const void *restrict from, size_t size) {
+INLINE void mem_copy(void* restrict to, const void* restrict from, size_t size) {
     if (size == 0) { return; }
     memcpy(to, from, size);
 }

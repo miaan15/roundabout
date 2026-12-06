@@ -16,17 +16,16 @@ typedef enum {
 
 typedef struct {
     usize       msg_size;
-    char        *msgs_buf;
-    LOG_LEVEL   *levels_buf;
+    char*       msgs_buf;
+    LOG_LEVEL*  levels_buf;
     i32         cap;
     i32         len;
 } LogSys;
 
 GLOBAL LogSys log_sys;
-
 // log_sys init is handled in runtime.h
 
-INLINE const char *LOG_LEVEL_STR(LOG_LEVEL level) {
+INLINE const char* LOG_LEVEL_STR(LOG_LEVEL level) {
     switch (level) {
     case LOG_LEVEL_TRACE:   return "\033[36mTRACE\033[0m";
     case LOG_LEVEL_DEBUG:   return "\033[34mDEBUG\033[0m";
@@ -45,7 +44,7 @@ INTERNAL void log_raw(LOG_LEVEL level, String msg) {
     assert(msg.buf != NULL);
 
     i32 idx = log_sys.len;
-    char *msg_str_buf = log_sys.msgs_buf + (idx * log_sys.msg_size);
+    char* msg_str_buf = log_sys.msgs_buf + (idx * log_sys.msg_size);
 
     log_sys.levels_buf[idx] = level;
     mem_copy(msg_str_buf, &msg.buf, msg.len);
