@@ -11,6 +11,7 @@
 
 #define align_up(x, align)   (((x) + ((align) - 1)) & ~((align) - 1))
 #define align_down(x, align) ((x) & ~((align) - 1))
+#define MAX_ALIGN 16
 
 #define assert_valid_buf(ptr, size) \
     assert(((volatile char*)ptr)[size - 1] == ((volatile char*)ptr)[size - 1]);

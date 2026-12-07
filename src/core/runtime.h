@@ -4,6 +4,8 @@
 #include "def.h"
 #include "arena.h"
 
+// runtime stuff is that require some kind of memory on runtime
+
 typedef struct {
     usize   omni_arena_size;
 

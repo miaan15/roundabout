@@ -1,6 +1,7 @@
 *.exe
 *.out
 *.rdi
+*.def
 roundabout
 tinycc/
 .clangd

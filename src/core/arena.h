@@ -2,7 +2,7 @@
 #define CORE_ARENA_H
 
 #include "mem.h"
-// #include "log.h"
+#include "log.h"
 
 #if PLATFORM_WINDOWS
 #include <windows.h>
@@ -32,10 +32,10 @@ INTERNAL void arena_init(Arena* a, usize size) {
     void* buf = VirtualAlloc(
         NULL,
         pages_size,
-        MEM_RESERVE | MEM_COMMIT | MEM_LARGE_PAGES,
+        MEM_RESERVE | MEM_COMMIT,
         PAGE_READWRITE);
     if (buf == NULL) {
-        // log_error("arena_init: Failed to VirtualAlloc: error = %d", (i32)GetLastError());
+        log_error("arena_init: Failed to VirtualAlloc: error = %d", (i32)GetLastError());
         assert(0);
         return;
     }
@@ -54,7 +54,7 @@ INTERNAL void arena_init(Arena* a, usize size) {
         -1,
         0);
     if (buf == MAP_FAILED) {
-        // log_error("arena_init: Failed to mmap: %s", strerror(errno));
+        log_error("arena_init: Failed to mmap: %s", strerror(errno));
         assert(0);
         return;
     }
@@ -71,13 +71,13 @@ INTERNAL void arena_destroy(Arena* a) {
 
 #if PLATFORM_WINDOWS
     if (!VirtualFree(a->buf, 0, MEM_RELEASE)) {
-        // log_error("arena_destroy: Failed to VirtualFree: error = %d", (i32)GetLastError());
+        log_error("arena_destroy: Failed to VirtualFree: error = %d", (i32)GetLastError());
         assert(0);
         return;
     }
 #elif PLATFORM_POSIX
     if (munmap(a->buf, a->size) != 0) {
-        // log_error("arena_destroy: Failed to munmap %s", strerror(errno));
+        log_error("arena_destroy: Failed to munmap %s", strerror(errno));
         assert(0);
         return;
     }
@@ -101,11 +101,11 @@ INTERNAL void* arena_alloc(Arena* a, usize size) {
     assert(a->buf != NULL);
     assert(size > 0);
 
-    usize align = 16; // alignment of float-128
+    usize align = MAX_ALIGN;
     usize offset = align_up(a->head, align);
     if (offset + size > a->size) {
-        // log_error("arena_alloc: Out of memory: requested = %d, remaining = %d, total = %d",
-        //           (i32)size, (i32)(a->size - offset), (i32)a->size);
+        log_error("arena_alloc: Out of memory: requested = %z, arena size = %z/%z",
+                  size, a->size - offset, a->size);
         assert(0);
         return NULL;
     }

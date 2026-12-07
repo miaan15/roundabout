@@ -2,9 +2,7 @@
 #define CORE_LOG_H
 
 #include "def.h"
-#include "mem.h"
 #include "string.h"
-#include "string_fmt.h"
 
 #include <stdio.h> // FIXME
 
@@ -17,24 +15,6 @@ typedef enum {
     LOG_LEVEL_ERROR,
 } LOG_LEVEL;
 
-typedef struct {
-    usize       msg_size;
-    char*       msgs_buf;
-    LOG_LEVEL*  levels_buf;
-    i32         cache_cap;
-    i32         cache_len;
-} LogSys;
-
-GLOBAL LogSys log_sys;
-
-INTERNAL void log_sys_init(i32 max_msg_len, i32 cap) {
-    log_sys.msg_size    = max_msg_len + 1; // 1 exceed byte for null-terminator
-    log_sys.msgs_buf    = omni_arena_alloc(cap * log_sys.msg_size);
-    log_sys.levels_buf  = omni_arena_alloc(cap * sizeof(LOG_LEVEL));
-    log_sys.cache_cap   = cap;
-    log_sys.cache_len   = 0;
-}
-
 INLINE const char* LOG_LEVEL_MSG_STR(LOG_LEVEL level) {
     switch (level) {
     case LOG_LEVEL_TRACE:   return "\033[36mTRACE\033[0m";
@@ -45,6 +25,17 @@ INLINE const char* LOG_LEVEL_MSG_STR(LOG_LEVEL level) {
     default:                return "UNKNOWN";
     }
 }
+
+typedef struct {
+    usize       msg_size;
+    char*       msgs_buf;
+    LOG_LEVEL*  levels_buf;
+    i32         cache_cap;
+    i32         cache_len;
+} LogSys;
+
+GLOBAL LogSys log_sys;
+// log_sys init is handled in runtime_impl.h
 
 INTERNAL void log_flush() {
     for (i32 i = 0; i < log_sys.cache_len; i++) {
@@ -69,7 +60,7 @@ INTERNAL void log_raw(LOG_LEVEL level, String msg) {
     log_sys.cache_len++;
 }
 
-INTERNAL void log_fmt_va_list(LOG_LEVEL level, const char* format, va_list args) {
+INTERNAL void log_format_va_list(LOG_LEVEL level, const char* format, va_list args) {
     assert(format != NULL);
 
     if (log_sys.cache_len >= log_sys.cache_cap) { log_flush(); }
@@ -85,45 +76,45 @@ INTERNAL void log_fmt_va_list(LOG_LEVEL level, const char* format, va_list args)
     log_sys.cache_len++;
 }
 
-INTERNAL void log_fmt(LOG_LEVEL level, const char* format, ...) {
+INLINE void log_format(LOG_LEVEL level, const char* format, ...) {
     va_list args;
     va_start(args, format);
-    log_fmt_va_list(level, format, args);
+    log_format_va_list(level, format, args);
     va_end(args);
 }
 
 INLINE void log_trace(const char* format, ...) {
     va_list args;
     va_start(args, format);
-    log_fmt_va_list(LOG_LEVEL_TRACE, format, args);
+    log_format_va_list(LOG_LEVEL_TRACE, format, args);
     va_end(args);
 }
 
 INLINE void log_debug(const char* format, ...) {
     va_list args;
     va_start(args, format);
-    log_fmt_va_list(LOG_LEVEL_DEBUG, format, args);
+    log_format_va_list(LOG_LEVEL_DEBUG, format, args);
     va_end(args);
 }
 
 INLINE void log_info(const char* format, ...) {
     va_list args;
     va_start(args, format);
-    log_fmt_va_list(LOG_LEVEL_INFO, format, args);
+    log_format_va_list(LOG_LEVEL_INFO, format, args);
     va_end(args);
 }
 
 INLINE void log_warn(const char* format, ...) {
     va_list args;
     va_start(args, format);
-    log_fmt_va_list(LOG_LEVEL_WARN, format, args);
+    log_format_va_list(LOG_LEVEL_WARN, format, args);
     va_end(args);
 }
 
 INLINE void log_error(const char* format, ...) {
     va_list args;
     va_start(args, format);
-    log_fmt_va_list(LOG_LEVEL_ERROR, format, args);
+    log_format_va_list(LOG_LEVEL_ERROR, format, args);
     va_end(args);
 }
 

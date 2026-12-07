@@ -2,24 +2,39 @@
 #define CORE_RUNTIME_IMPL_H
 
 #include "runtime.h"
-#include "string.h"
-#include "string_fmt.h"
-#include "log.h"
 
 INTERNAL void runtime_init(RuntimeDesc* desc) {
-    arena_init(&omni_arena, desc->omni_arena_size);
+    string_sys.str_size = desc->max_str_len + 1;        // 1 extra byte for null-terminator
+    log_sys.msg_size    = desc->max_log_msg_len + 1;    // 1 extra byte for null-terminator
 
-    string_sys_init(desc->max_str_len, desc->str_cap);
+    //
+    usize total_omni_arena_size = 0;
 
-    log_sys_init(desc->max_log_msg_len, desc->log_cache_cap);
-}
+    total_omni_arena_size = align_up(total_omni_arena_size, MAX_ALIGN);
+    total_omni_arena_size += desc->str_cap * string_sys.str_size;
 
-INTERNAL void error_crash(const char* msg, ...) {
-    va_list args;
-    va_start(args, msg);
-    log_fmt_va_list(LOG_LEVEL_ERROR, msg, args);
-    va_end(args);
-    exit(1);
+    total_omni_arena_size = align_up(total_omni_arena_size, MAX_ALIGN);
+    total_omni_arena_size += desc->log_cache_cap * log_sys.msg_size;
+
+    total_omni_arena_size = align_up(total_omni_arena_size, MAX_ALIGN);
+    total_omni_arena_size += desc->log_cache_cap * sizeof(LOG_LEVEL);
+
+    total_omni_arena_size = align_up(total_omni_arena_size, MAX_ALIGN);
+    total_omni_arena_size += desc->omni_arena_size;
+
+    // arena
+    arena_init(&omni_arena, total_omni_arena_size);
+
+    // string sys
+    string_sys.buf          = omni_arena_alloc(desc->str_cap * string_sys.str_size);
+    string_sys.ring_cap     = desc->str_cap;
+    string_sys.ring_head    = 0;
+
+    // log sys
+    log_sys.msgs_buf        = omni_arena_alloc(desc->log_cache_cap * log_sys.msg_size);
+    log_sys.levels_buf      = omni_arena_alloc(desc->log_cache_cap * sizeof(LOG_LEVEL));
+    log_sys.cache_cap       = desc->log_cache_cap;
+    log_sys.cache_len       = 0;
 }
 
 #endif

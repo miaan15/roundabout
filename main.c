@@ -3,7 +3,7 @@
 
 int main() {
     RuntimeDesc runtime_desc = {
-        .omni_arena_size    = 1024,
+        .omni_arena_size    = 321786321,
 
         .max_str_len        = 1024,
         .str_cap            = 1024,
@@ -14,6 +14,17 @@ int main() {
     runtime_init(&runtime_desc);
 
     log_info("Ill be the roundabout");
+
+    String s = string("The words will make you out 'n' out");
+
+    log_debug("%s", s);
+
+    u32     m = 0b100101;
+    bool    b = 1;
+
+    log_debug("I spend the day your way");
+
+    log_warn("%m %% %b ; %p %[", m, b, &m);
 
     log_flush();
 }
