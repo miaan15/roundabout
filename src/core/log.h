@@ -4,6 +4,9 @@
 #include "def.h"
 #include "mem.h"
 #include "string.h"
+#include "string_fmt.h"
+
+#include <stdio.h> // FIXME
 
 typedef enum {
     LOG_LEVEL_UNKHOWN = 0,
@@ -18,14 +21,21 @@ typedef struct {
     usize       msg_size;
     char*       msgs_buf;
     LOG_LEVEL*  levels_buf;
-    i32         cap;
-    i32         len;
+    i32         cache_cap;
+    i32         cache_len;
 } LogSys;
 
 GLOBAL LogSys log_sys;
-// log_sys init is handled in runtime.h
 
-INLINE const char* LOG_LEVEL_STR(LOG_LEVEL level) {
+INTERNAL void log_sys_init(i32 max_msg_len, i32 cap) {
+    log_sys.msg_size    = max_msg_len + 1; // 1 exceed byte for null-terminator
+    log_sys.msgs_buf    = omni_arena_alloc(cap * log_sys.msg_size);
+    log_sys.levels_buf  = omni_arena_alloc(cap * sizeof(LOG_LEVEL));
+    log_sys.cache_cap   = cap;
+    log_sys.cache_len   = 0;
+}
+
+INLINE const char* LOG_LEVEL_MSG_STR(LOG_LEVEL level) {
     switch (level) {
     case LOG_LEVEL_TRACE:   return "\033[36mTRACE\033[0m";
     case LOG_LEVEL_DEBUG:   return "\033[34mDEBUG\033[0m";
@@ -37,19 +47,84 @@ INLINE const char* LOG_LEVEL_STR(LOG_LEVEL level) {
 }
 
 INTERNAL void log_flush() {
-
+    for (i32 i = 0; i < log_sys.cache_len; i++) {
+        const char* level_msg   = LOG_LEVEL_MSG_STR(log_sys.levels_buf[i]);
+        const char* msg         = log_sys.msgs_buf + (i * log_sys.msg_size);
+        printf("[%s] %s\n", level_msg, msg); // FIXME
+    }
+    log_sys.cache_len = 0;
 }
 
 INTERNAL void log_raw(LOG_LEVEL level, String msg) {
     assert(msg.buf != NULL);
 
-    i32 idx = log_sys.len;
+    i32 idx = log_sys.cache_len;
     char* msg_str_buf = log_sys.msgs_buf + (idx * log_sys.msg_size);
 
     log_sys.levels_buf[idx] = level;
     mem_copy(msg_str_buf, &msg.buf, msg.len);
 
-    log_sys.len++;
+    msg_str_buf[msg.len] = '\0'; // FIXME only needed since use printf
+
+    log_sys.cache_len++;
+}
+
+INTERNAL void log_fmt_va_list(LOG_LEVEL level, const char* format, va_list args) {
+    assert(format != NULL);
+
+    if (log_sys.cache_len >= log_sys.cache_cap) { log_flush(); }
+
+    i32 idx = log_sys.cache_len;
+    char* msg_str_buf = log_sys.msgs_buf + (idx * log_sys.msg_size);
+
+    log_sys.levels_buf[idx] = level;
+    i32 len = string_format_raw_va_list(msg_str_buf, log_sys.msg_size, format, args);
+
+    msg_str_buf[len] = '\0'; // FIXME only needed since use printf
+
+    log_sys.cache_len++;
+}
+
+INTERNAL void log_fmt(LOG_LEVEL level, const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    log_fmt_va_list(level, format, args);
+    va_end(args);
+}
+
+INLINE void log_trace(const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    log_fmt_va_list(LOG_LEVEL_TRACE, format, args);
+    va_end(args);
+}
+
+INLINE void log_debug(const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    log_fmt_va_list(LOG_LEVEL_DEBUG, format, args);
+    va_end(args);
+}
+
+INLINE void log_info(const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    log_fmt_va_list(LOG_LEVEL_INFO, format, args);
+    va_end(args);
+}
+
+INLINE void log_warn(const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    log_fmt_va_list(LOG_LEVEL_WARN, format, args);
+    va_end(args);
+}
+
+INLINE void log_error(const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    log_fmt_va_list(LOG_LEVEL_ERROR, format, args);
+    va_end(args);
 }
 
 #endif

@@ -2,12 +2,15 @@
 #define CORE_ARENA_H
 
 #include "mem.h"
+// #include "log.h"
 
 #if PLATFORM_WINDOWS
 #include <windows.h>
 #elif PLATFORM_POSIX
 #include <sys/mman.h>
 #include <unistd.h>
+#include <errno.h>
+#include <string.h>
 #endif
 
 typedef struct {
@@ -32,8 +35,9 @@ INTERNAL void arena_init(Arena* a, usize size) {
         MEM_RESERVE | MEM_COMMIT | MEM_LARGE_PAGES,
         PAGE_READWRITE);
     if (buf == NULL) {
-        // TODO log error GetLastError()
-        exit(1);
+        // log_error("arena_init: Failed to VirtualAlloc: error = %d", (i32)GetLastError());
+        assert(0);
+        return;
     }
 
     a->buf = buf;
@@ -50,8 +54,9 @@ INTERNAL void arena_init(Arena* a, usize size) {
         -1,
         0);
     if (buf == MAP_FAILED) {
-        // TODO log error errno
-        exit(1);
+        // log_error("arena_init: Failed to mmap: %s", strerror(errno));
+        assert(0);
+        return;
     }
 
     a->buf = buf;
@@ -66,13 +71,15 @@ INTERNAL void arena_destroy(Arena* a) {
 
 #if PLATFORM_WINDOWS
     if (!VirtualFree(a->buf, 0, MEM_RELEASE)) {
-        // TODO log error GetLastError()
-        exit(1);
+        // log_error("arena_destroy: Failed to VirtualFree: error = %d", (i32)GetLastError());
+        assert(0);
+        return;
     }
 #elif PLATFORM_POSIX
     if (munmap(a->buf, a->size) != 0) {
-        // TODO log error errno
-        exit(1);
+        // log_error("arena_destroy: Failed to munmap %s", strerror(errno));
+        assert(0);
+        return;
     }
 #endif
 
@@ -97,7 +104,8 @@ INTERNAL void* arena_alloc(Arena* a, usize size) {
     usize align = 16; // alignment of float-128
     usize offset = align_up(a->head, align);
     if (offset + size > a->size) {
-        // TODO log error
+        // log_error("arena_alloc: Out of memory: requested = %d, remaining = %d, total = %d",
+        //           (i32)size, (i32)(a->size - offset), (i32)a->size);
         assert(0);
         return NULL;
     }

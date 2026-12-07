@@ -49,21 +49,24 @@ typedef struct {
 typedef struct {
     usize   str_size;
     char*   buf;
-    i32     cap;
-    i32     head;
+    i32     ring_cap;
+    i32     ring_head;
 } StringSys;
+// aside from static string, all strings are treated as temporary
+//   all strings are allocated from this 'ring buffer'
+//   all strings' length MUST BE < .str_size and there should not be > .cap strings at the same time
 
 GLOBAL StringSys string_sys;
 
-INTERNAL void string_sys_init(i32 max_str_len, i32 str_cap) {
-    string_sys.str_size = max_str_len + 1; // for null-terminator
-    string_sys.buf      = omni_arena_alloc(string_sys.str_size * str_cap);
-    string_sys.cap      = str_cap;
-    string_sys.head     = 0;
+INTERNAL void string_sys_init(i32 max_str_len, i32 cap) {
+    string_sys.str_size     = max_str_len + 1; // 1 exceed byte for null-terminator
+    string_sys.buf          = omni_arena_alloc(cap * string_sys.str_size);
+    string_sys.ring_cap     = cap;
+    string_sys.ring_head    = 0;
 }
 
 // string() is the only function that create String in place,
-// without touching the string_sys's memory
+// without allocate in to string_sys
 INLINE String string(const char* cstr) {
     assert(cstr != NULL);
     i32 len = cstring_len(cstr);
@@ -104,50 +107,52 @@ INLINE bool string_equal(String a, String b) {
     return true;
 }
 
-INLINE i32 string_copy_raw(char* dest, usize dest_size, String str) {
+INTERNAL i32 string_copy_raw(char* dest, usize dest_size, String str) {
     assert(str.buf != NULL);
     assert_valid_buf(dest, dest_size);
 
-    i32 len = str.len;
-    if (dest_size > 0 && len > dest_size - 1) {
+    i32 dest_len = str.len;
+    if (dest_size > 0 && dest_len > dest_size - 1) {
         // TODO log warn
-        len = dest_size - 1;
+        dest_len = dest_size - 1;
     }
-    assert_valid_buf(dest, len);
+    assert_valid_buf(dest, dest_len);
 
-    mem_copy(dest, str.buf, len + 1);
+    mem_copy(dest, str.buf, dest_len + 1);
 
-    return len;
+    assert(dest_len <= dest_size - 1);
+    return dest_len;
 }
 
-INLINE i32 string_concat_raw(char* dest, usize dest_size, String a, String b) {
+INTERNAL i32 string_concat_raw(char* dest, usize dest_size, String a, String b) {
     assert(a.buf != NULL);
     assert(b.buf != NULL);
     assert_valid_buf(dest, dest_size);
 
-    i32 len = a.len + b.len;
-    if (dest_size > 0 && len > dest_size - 1) {
+    i32 dest_len = a.len + b.len;
+    if (dest_size > 0 && dest_len > dest_size - 1) {
         // TODO log warn
-        len = dest_size - 1;
+        dest_len = dest_size - 1;
     }
-    assert_valid_buf(dest, len);
+    assert_valid_buf(dest, dest_len);
 
     mem_copy(dest + 0    , a.buf, a.len);
     mem_copy(dest + a.len, b.buf, b.len);
-    dest[len] = '\0';
+    dest[dest_len] = '\0';
 
-    return len;
+    assert(dest_len <= dest_size - 1);
+    return dest_len;
 }
 
 INTERNAL String string_copy(String str) {
     assert(str.buf != NULL);
 
-    i32 idx = string_sys.head;
+    i32 idx = string_sys.ring_head;
     char* str_ptr = string_sys.buf + (idx * string_sys.str_size);
 
     i32 len = string_copy_raw(str_ptr, string_sys.str_size, str);
 
-    string_sys.head = (string_sys.head + 1) % string_sys.cap;
+    string_sys.ring_head = (string_sys.ring_head + 1) % string_sys.ring_cap;
 
     return (String){ str_ptr, len };
 }
@@ -156,12 +161,12 @@ INTERNAL String string_concat(String a, String b) {
     assert(a.buf != NULL);
     assert(b.buf != NULL);
 
-    i32 idx = string_sys.head;
+    i32 idx = string_sys.ring_head;
     char* str_ptr = string_sys.buf + (idx * string_sys.str_size);
 
     i32 len = string_concat_raw(str_ptr, string_sys.str_size, a, b);
 
-    string_sys.head = (string_sys.head + 1) % string_sys.cap;
+    string_sys.ring_head = (string_sys.ring_head + 1) % string_sys.ring_cap;
 
     return (String){ str_ptr, len };
 }

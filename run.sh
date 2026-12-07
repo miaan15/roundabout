@@ -13,8 +13,10 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-./build.sh "$build_args"
+./build.sh $build_args
 
 cmd="./$name"
+[ "$1" = "-gdb" ] && cmd="gdb $cmd"
+
 echo "$cmd"
 $cmd

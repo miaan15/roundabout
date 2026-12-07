@@ -2,159 +2,204 @@
 #define CORE_STRING_FMT_H
 
 #include "string.h"
-#include "runtime.h"
 
-typedef void (*StringFmtFunc)(char* out_str_buf, i32* out_str_len,
-                              i32 str_max_len,
-                              void* data,
-                              i32 precision, i32 reserve_0, i32 reserve_1);
-typedef struct {
-    bool            is_alive;
-    char            lookup_primary;
-    char            lookup_secondary;
-    StringFmtFunc   func;
-} StringFmt;
+// this format is very specific about type, it is not for generic uses at all
 
-typedef struct {
-    StringFmt* buf;
-    i32 primary_lookup_len;
-    i32 secondary_lookup_len;
-} StringFmtSys;
-
-GLOBAL StringFmtSys string_fmt_sys;
-
-GLOBAL const char* string_fmt_secondary_lookup_chars =
-    " abcdABCD1234sl"; // must have the ' ' in front
-
-#define STRING_FMT_DECALRE_TABLE(var) \
-    StringFmt (*var)[string_fmt_sys.secondary_lookup_len] \
-        = (StringFmt (*)[string_fmt_sys.secondary_lookup_len])string_fmt_sys.buf;
-
-INTERNAL void string_fmt_sys_init() {
-    string_fmt_sys.primary_lookup_len = ('z' - 'a' + 1) * 2; // a -> z and A -> Z
-    string_fmt_sys.secondary_lookup_len = cstring_len(string_fmt_secondary_lookup_chars);
-
-    i32 table_len = string_fmt_sys.primary_lookup_len * string_fmt_sys.secondary_lookup_len;
-    string_fmt_sys.buf = omni_arena_alloc(table_len * sizeof(StringFmt));
-}
-
-INLINE i32 string_primary_char_idx(char c) {
-    if (!('a' < c && c < 'z') && !('A' < c && c < 'Z')) {
-        return -1;
-    }
-    return ('a' < c && c < 'z') ?
-             c - 'a'
-           : c - 'A' + 'z' + 1;
-}
-
-INLINE i32 string_secondary_char_idx(char c) {
-    if (c == '\0') { return 0; }
-    for (i32 i = 1; i < string_fmt_sys.secondary_lookup_len; i++) {
-        if (c == string_fmt_secondary_lookup_chars[i]) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-INTERNAL void string_fmt_register(const char* lookup_str, StringFmtFunc fmt_func) {
-    assert(lookup_str != NULL);
-    assert(fmt_func != NULL);
-
-    i32 lookup_len = cstring_len(lookup_str);
-    assert(0 < lookup_len && lookup_len <= 2);
-
-    i32 primary_idx = string_primary_char_idx(lookup_str[0]);
-    if (primary_idx < 0) {
-        // TODO log error invalid primary lookup string
-        return;
-    }
-
-    // this should = '\0' if lookup string len is < 2
-    i32 secondary_idx = string_secondary_char_idx(lookup_str[1]);
-    if (secondary_idx < 0) {
-        // TODO log error invalid secondary lookup string
-        return;
-    }
-
-    STRING_FMT_DECALRE_TABLE(string_fmt_table);
-    string_fmt_table[primary_idx][secondary_idx] = (StringFmt){
-        .is_alive           = true,
-        .lookup_primary     = lookup_str[0],
-        .lookup_secondary   = lookup_str[1],
-        .func               = fmt_func,
-    };
-}
-
-INLINE i32 string_format_raw(char* dest, usize dest_size, String format, va_list args) {
-    assert(format.buf != NULL);
+INTERNAL i32 string_format_raw_va_list(char* dest, usize dest_size, const char* format, va_list args) {
+    assert(format != NULL);
     assert_valid_buf(dest, dest_size);
 
-    STRING_FMT_DECALRE_TABLE(string_fmt_table);
+    i32 dest_len    = 0;
+    i32 max_len     = dest_size - 1; // left 1 exceed byte
 
-    i32 dest_len = 0;
-    i32 args_idx = 0;
+#define _APPEND_DEST(cstr, len) do { \
+    i32 rem = max_len - dest_len; \
+    i32 actual_len = ((len) < rem) ? (len) : rem; \
+    mem_copy(&dest[dest_len], (cstr), actual_len); \
+    dest_len += actual_len; \
+    if (dest_len >= max_len) { break; } \
+} while (0)
 
-    for (i32 i = 0; i < format.len; i++) {
-        char c = format.buf[i];
+    i32 format_len = cstring_len(format);
+    for (i32 i = 0; i < format_len; i++) {
+        char c = format[i];
 
         if (c == '%') {
-            if (i == format.len - 1) { break; }
-            if (format.buf[i + 1] == '%') {
-                dest[dest_len] = c;
-                dest_len++;
-                if (dest_len >= dest_size - 1) { break; }
+            if (i + 1 >= format_len) { break; }
+
+            if (format[i + 1] == '%') {
+                _APPEND_DEST(&c, 1);
+                i++;
                 continue;
             }
 
-            char primary = format.buf[i + 1];
-            char secondary = format.buf[i + 2];
-            i32 primary_idx = string_primary_char_idx(primary);
-            i32 secondary_idx = 0;
-            if (i < format.len - 2) {
-                secondary_idx = string_primary_char_idx(secondary);
-            }
+            char spec = format[i + 1];
 
-            if (string_fmt_table[primary_idx][secondary_idx].is_alive) {
-                StringFmtFunc func = string_fmt_table[primary_idx][secondary_idx].func;
+            char specstr_buf[128];
+            i32 specstr_len = 0;
 
-                void* data = va_arg(args, void*);
-
-                i32 formated_max_len = dest_size - dest_len - 1;
-                char formated_buf[formated_max_len + 1]; // keep 1 exceed char
-                i32 formated_len = 0;
-                func(formated_buf, &formated_len, formated_max_len, data, 0, 0, 0); // FIXME
-
-                if (formated_len > formated_max_len) {
-                    formated_len = formated_max_len;
+            switch (spec) {
+            // decimal
+            case 'd': {
+                i32 val = va_arg(args, i32);
+                if (val < 0) {
+                    specstr_buf[specstr_len++] = '-';
+                    val = -val;
                 }
 
-                dest_len += formated_len;
-                if (dest_len >= dest_size - 1) { break; }
+                char reversed_buf[16];
+                i32 reversed_len = 0;
+                do {
+                    reversed_buf[reversed_len++] = (val % 10) + '0';
+                    val /= 10;
+                } while (val > 0);
+
+                while (reversed_len > 0) {
+                    specstr_buf[specstr_len++] = reversed_buf[--reversed_len];
+                }
+            } break;
+
+            // float
+            case 'f':
+            case 'F': {
+                f64 val = va_arg(args, f64);
+                if (val < 0) {
+                    specstr_buf[specstr_len++] = '-';
+                    val = -val;
+                }
+
+                i32 precision   = (spec == 'f') ? 2 : 8;
+
+                // round up
+                f64 scale           = (spec == 'f') ? 1e2 : 1e8;
+                u64 scale_rounded   = (u64)(val * scale + 0.5);
+                u64 int_part        = scale_rounded / (u64)scale;
+                u64 frac_part       = scale_rounded % (u64)scale;
+
+                char reversed_int_buf[24];
+                i32 reversed_int_len = 0;
+                do {
+                    reversed_int_buf[reversed_int_len++] = (int_part % 10) + '0';
+                    int_part /= 10;
+                } while (int_part > 0);
+
+                while (reversed_int_len > 0) {
+                    specstr_buf[specstr_len++] = reversed_int_buf[--reversed_int_len];
+                }
+
+                specstr_buf[specstr_len++] = '.';
+
+                for (i32 p = precision - 1; p >= 0; p--) {
+                    specstr_buf[specstr_len + p] = (frac_part % 10) + '0';
+                    frac_part /= 10;
+                }
+                specstr_len += precision;
+            } break;
+
+            // bool
+            case 'b': {
+                bool val = va_arg(args, i32);
+                if (val != 0) {
+                    mem_copy(specstr_buf, "true", 4);
+                    specstr_len = 4;
+                } else {
+                    mem_copy(specstr_buf, "false", 5);
+                    specstr_len = 5;
+                }
+            } break;
+
+            // mask
+            case 'm': {
+                u32 mask = va_arg(args, u32);
+                for (i32 bit = 31; bit >= 0; bit--) {
+                    specstr_buf[specstr_len++] = ((mask >> bit) & 1) ? '1' : '0';
+                }
+            } break;
+
+            // pointer
+            case 'p': {
+                usize ptr = (usize)va_arg(args, void*);
+
+                const char* hex = "0123456789abcdef";
+
+                specstr_buf[specstr_len++] = '0';
+                specstr_buf[specstr_len++] = 'x';
+
+                for (i32 d = sizeof(void*) * 2 - 1; d >= 0; d--) {
+                    specstr_buf[specstr_len++] = hex[(ptr >> (d * 4)) & 0xF];
+                }
+            } break;
+
+            // string
+            case 's': {
+                String str = va_arg(args, String);
+                if (str.buf == NULL) {
+                    _APPEND_DEST("(null)", 6);
+                } else {
+                    _APPEND_DEST(str.buf, str.len);
+                }
+                i++;
+                continue;
+            } break;
+
+            // c-string
+            case 'S': {
+                const char* str = va_arg(args, const char*);
+                if (str == NULL) { str = "(null)"; }
+                _APPEND_DEST(str, cstring_len(str));
+                i++;
+                continue;
+            } break;
+
+            // error
+            default: {
+                const char* msg = "[unknown \"%";
+                i32 msg_len = cstring_len(msg);
+                mem_copy(specstr_buf, msg, msg_len);
+                specstr_len = msg_len;
+                specstr_buf[specstr_len++] = spec;
+                specstr_buf[specstr_len++] = '"';
+                specstr_buf[specstr_len++] = ']';
+            } break;
+
             }
+
+            _APPEND_DEST(specstr_buf, specstr_len);
+            i++;
         } else {
-            dest[dest_len] = c;
-            dest_len++;
-            if (dest_len >= dest_size - 1) { break; }
+            _APPEND_DEST(&c, 1);
         }
     }
 
-    assert(dest_len < dest_size);
+#undef _APPEND_DEST
+
+    dest[dest_len] = '\0';
+
+    assert(dest_len <= dest_size - 1);
     return dest_len;
 }
 
-INLINE String string_format(String format, ...) {
-    assert(format.buf != NULL);
+INTERNAL i32 string_format_raw(char* dest, usize dest_size, const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    i32 len = string_format_raw_va_list(dest, dest_size, format, args);
+    va_end(args);
 
-    i32 idx = string_sys.head;
+    return len;
+}
+
+INTERNAL String string_format(const char* format, ...) {
+    assert(format != NULL);
+
+    i32 idx = string_sys.ring_head;
     char* str_ptr = string_sys.buf + (idx * string_sys.str_size);
 
     va_list args;
     va_start(args, format);
-    i32 len = string_format_raw(str_ptr, string_sys.str_size, format, args);
+    i32 len = string_format_raw_va_list(str_ptr, string_sys.str_size, format, args);
     va_end(args);
 
-    string_sys.head = (string_sys.head + 1) % string_sys.cap;
+    string_sys.ring_head = (string_sys.ring_head + 1) % string_sys.ring_cap;
 
     return (String){ str_ptr, len };
 }
