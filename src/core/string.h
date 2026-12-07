@@ -270,6 +270,7 @@ INTERNAL i32 string_format_raw_va_list(char* dest, usize dest_size, const char* 
                 continue;
             } break;
 
+            // size
             case 'z': {
                 usize val = va_arg(args, usize);
 
@@ -282,6 +283,51 @@ INTERNAL i32 string_format_raw_va_list(char* dest, usize dest_size, const char* 
 
                 while (reversed_len > 0) {
                     specstr_buf[specstr_len++] = reversed_buf[--reversed_len];
+                }
+            } break;
+
+            // vector, quaternion
+            case 'v':
+            case 'q': {
+                const f32* arr = va_arg(args, const f32*);
+
+                if (arr == NULL) {
+                    mem_copy(specstr_buf, "(null)", 6);
+                    specstr_len = 6;
+                    break;
+                }
+
+                i32 count = (spec == 'v') ? 3 : 4;
+                for (i32 k = 0; k < count; k++) {
+                    if (k > 0) {
+                        specstr_buf[specstr_len++] = ',';
+                        specstr_buf[specstr_len++] = ' ';
+                    }
+
+                    f64 val = (f64)arr[k];
+                    if (val < 0) {
+                        specstr_buf[specstr_len++] = '-';
+                        val = -val;
+                    }
+
+                    u64 scale_rounded   = (u64)(val * 1e2 + 0.5);
+                    u64 int_part        = scale_rounded / 100;
+                    u64 frac_part       = scale_rounded % 100;
+
+                    char reversed_int_buf[24];
+                    i32 reversed_int_len = 0;
+                    do {
+                        reversed_int_buf[reversed_int_len++] = (int_part % 10) + '0';
+                        int_part /= 10;
+                    } while (int_part > 0);
+
+                    while (reversed_int_len > 0) {
+                        specstr_buf[specstr_len++] = reversed_int_buf[--reversed_int_len];
+                    }
+
+                    specstr_buf[specstr_len++] = '.';
+                    specstr_buf[specstr_len++] = (frac_part / 10) + '0';
+                    specstr_buf[specstr_len++] = (frac_part % 10) + '0';
                 }
             } break;
 

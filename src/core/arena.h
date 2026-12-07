@@ -104,7 +104,7 @@ INTERNAL void* arena_alloc(Arena* a, usize size) {
     usize align = MAX_ALIGN;
     usize offset = align_up(a->head, align);
     if (offset + size > a->size) {
-        log_error("arena_alloc: Out of memory: requested = %z, arena size = %z/%z",
+        log_error("arena_alloc: Out of memory: requested = %z; arena size = %z/%z",
                   size, a->size - offset, a->size);
         assert(0);
         return NULL;

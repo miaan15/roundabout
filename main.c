@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include "core.h"
 
 int main() {
@@ -21,10 +20,11 @@ int main() {
 
     u32     m = 0b100101;
     bool    b = 1;
+    f32     v[3] = { 2, 5.2, 4 };
 
     log_debug("I spend the day your way");
 
-    log_warn("%m %% %b ; %p %[", m, b, &m);
+    log_warn("%m %% %b ; %p ; %v $ %[", m, b, &m, v);
 
     log_flush();
 }
