@@ -55,7 +55,8 @@ config() {
   if [ ! -e ".clangd" ]; then
     echo "Generating .clangd..."
 
-    abs_tcc_dir="$(cd "$tcc_dir" && pwd -W 2>/dev/null || pwd)"
+    abs_dir="$(pwd -W 2>/dev/null || pwd)"
+    abs_tcc_dir="$abs_dir/tinycc"
 
     case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
@@ -74,7 +75,7 @@ CompileFlags:
     - -isystem
     - $abs_tcc_dir/win32/include/winapi
     - -I
-    - src
+    - $abs_dir/src
 EOF
     ;;
     *)

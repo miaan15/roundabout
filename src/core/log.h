@@ -27,11 +27,12 @@ INLINE const char* LOG_LEVEL_MSG_STR(LOG_LEVEL level) {
 }
 
 typedef struct {
-    usize       msg_size;
-    char*       msgs_buf;
-    LOG_LEVEL*  levels_buf;
+    i32         msg_len;
     i32         cache_cap;
     i32         cache_len;
+
+    LOG_LEVEL*  cache_level_buf;
+    char*       cache_msg_buf;
 } LogSys;
 
 GLOBAL LogSys log_sys;
@@ -39,8 +40,8 @@ GLOBAL LogSys log_sys;
 
 INTERNAL void log_flush() {
     for (i32 i = 0; i < log_sys.cache_len; i++) {
-        const char* level_msg   = LOG_LEVEL_MSG_STR(log_sys.levels_buf[i]);
-        const char* msg         = log_sys.msgs_buf + (i * log_sys.msg_size);
+        const char* level_msg   = LOG_LEVEL_MSG_STR(log_sys.cache_level_buf[i]);
+        const char* msg         = log_sys.cache_msg_buf + (i * (log_sys.msg_len + 1));
         printf("[%s] %s\n", level_msg, msg); // FIXME
     }
     log_sys.cache_len = 0;
@@ -50,9 +51,9 @@ INTERNAL void log_raw(LOG_LEVEL level, String msg) {
     assert(msg.buf != NULL);
 
     i32 idx = log_sys.cache_len;
-    char* msg_str_buf = log_sys.msgs_buf + (idx * log_sys.msg_size);
+    char* msg_str_buf = log_sys.cache_msg_buf + (idx * (log_sys.msg_len + 1));
 
-    log_sys.levels_buf[idx] = level;
+    log_sys.cache_level_buf[idx] = level;
     mem_copy(msg_str_buf, &msg.buf, msg.len);
 
     msg_str_buf[msg.len] = '\0'; // FIXME only needed since use printf
@@ -66,10 +67,10 @@ INTERNAL void log_format_va_list(LOG_LEVEL level, const char* format, va_list ar
     if (log_sys.cache_len >= log_sys.cache_cap) { log_flush(); }
 
     i32 idx = log_sys.cache_len;
-    char* msg_str_buf = log_sys.msgs_buf + (idx * log_sys.msg_size);
+    char* msg_str_buf = log_sys.cache_msg_buf + (idx * (log_sys.msg_len + 1));
 
-    log_sys.levels_buf[idx] = level;
-    i32 len = string_format_raw_va_list(msg_str_buf, log_sys.msg_size, format, args);
+    log_sys.cache_level_buf[idx] = level;
+    i32 len = string_format_raw_va_list(msg_str_buf, log_sys.msg_len + 1, format, args);
 
     msg_str_buf[len] = '\0'; // FIXME only needed since use printf
 

@@ -4,20 +4,46 @@
 #include "runtime.h"
 
 INTERNAL void runtime_init(RuntimeDesc* desc) {
-    string_sys.str_size = desc->max_str_len + 1;        // 1 extra byte for null-terminator
-    log_sys.msg_size    = desc->max_log_msg_len + 1;    // 1 extra byte for null-terminator
+    // string sys params
+    string_sys.str_lens[0]          = desc->small_str_len;
+    string_sys.str_lens[1]          = desc->big_str_len;
+    string_sys.str_lens[2]          = desc->giant_str_len;
+    string_sys.temp_str_cap_size    = desc->giant_str_len + 1; // for null-terminator
+
+    string_sys.ring_caps[0]         = desc->small_str_cap;
+    string_sys.ring_caps[1]         = desc->big_str_cap;
+    string_sys.ring_caps[2]         = desc->giant_str_cap;
+
+    string_sys.ring_heads[0]        = 0;
+    string_sys.ring_heads[1]        = 0;
+    string_sys.ring_heads[2]        = 0;
+
+    // log sys params
+    log_sys.msg_len                 = desc->log_msg_len;
+    log_sys.cache_cap               = desc->log_cache_cap;
+    log_sys.cache_len               = 0;
+
+    // bufs size
+    usize string_sys_buf_size       =   (desc->small_str_len + 1) * desc->small_str_cap
+                                      + (desc->big_str_len + 1) * desc->big_str_cap
+                                      + (desc->giant_str_len + 1) * desc->giant_str_cap;
+    string_sys_buf_size             = (string_sys_buf_size + 1) / 8;
+
+    usize log_cache_msg_buf_size    = (desc->log_msg_len + 1) * desc->log_cache_cap;
+    log_cache_msg_buf_size          = (log_cache_msg_buf_size + 1) / 8;
+    usize log_cache_level_buf_size  = sizeof(LOG_LEVEL) * desc->log_cache_cap;
 
     //
     usize total_omni_arena_size = 0;
 
     total_omni_arena_size = align_up(total_omni_arena_size, MAX_ALIGN);
-    total_omni_arena_size += desc->str_cap * string_sys.str_size;
+    total_omni_arena_size += string_sys_buf_size;
 
     total_omni_arena_size = align_up(total_omni_arena_size, MAX_ALIGN);
-    total_omni_arena_size += desc->log_cache_cap * log_sys.msg_size;
+    total_omni_arena_size += log_cache_msg_buf_size;
 
     total_omni_arena_size = align_up(total_omni_arena_size, MAX_ALIGN);
-    total_omni_arena_size += desc->log_cache_cap * sizeof(LOG_LEVEL);
+    total_omni_arena_size += log_cache_level_buf_size;
 
     total_omni_arena_size = align_up(total_omni_arena_size, MAX_ALIGN);
     total_omni_arena_size += desc->omni_arena_size;
@@ -25,16 +51,12 @@ INTERNAL void runtime_init(RuntimeDesc* desc) {
     // arena
     arena_init(&omni_arena, total_omni_arena_size);
 
-    // string sys
-    string_sys.buf          = omni_arena_alloc(desc->str_cap * string_sys.str_size);
-    string_sys.ring_cap     = desc->str_cap;
-    string_sys.ring_head    = 0;
+    // string sys mem
+    string_sys.buf          = omni_arena_alloc(string_sys_buf_size);
 
-    // log sys
-    log_sys.msgs_buf        = omni_arena_alloc(desc->log_cache_cap * log_sys.msg_size);
-    log_sys.levels_buf      = omni_arena_alloc(desc->log_cache_cap * sizeof(LOG_LEVEL));
-    log_sys.cache_cap       = desc->log_cache_cap;
-    log_sys.cache_len       = 0;
+    // log sys mem
+    log_sys.cache_msg_buf   = omni_arena_alloc(log_cache_msg_buf_size);
+    log_sys.cache_level_buf = omni_arena_alloc(log_cache_level_buf_size);
 }
 
 #endif

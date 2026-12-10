@@ -2,13 +2,19 @@
 
 int main() {
     RuntimeDesc runtime_desc = {
-        .omni_arena_size    = 321786321,
+        .omni_arena_size    = 1 << 10 << 10,
 
-        .max_str_len        = 1024,
-        .str_cap            = 1024,
+        .small_str_len      = 256 - 1,
+        .small_str_cap      = 4096,
 
-        .max_log_msg_len    = 1024,
-        .log_cache_cap      = 1024,
+        .big_str_len        = 8192 - 1,
+        .big_str_cap        = 128,
+
+        .giant_str_len      = (1 << 3 << 10 << 10) - 1,
+        .giant_str_cap      = 2,
+
+        .log_msg_len        = 1024 - 1,
+        .log_cache_cap      = 128,
     };
     runtime_init(&runtime_desc);
 

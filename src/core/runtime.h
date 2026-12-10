@@ -9,10 +9,16 @@
 typedef struct {
     usize   omni_arena_size;
 
-    i32     max_str_len;
-    i32     str_cap;
+    i32     small_str_len;
+    i32     small_str_cap;
 
-    i32     max_log_msg_len;
+    i32     big_str_len;
+    i32     big_str_cap;
+
+    i32     giant_str_len;
+    i32     giant_str_cap;
+
+    i32     log_msg_len;
     i32     log_cache_cap;
 } RuntimeDesc;
 
