@@ -3,5 +3,7 @@
 *.rdi
 *.def
 roundabout
-tinycc/
 .clangd
+tinycc/
+Vulkan_Headers/
+glslang/

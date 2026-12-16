@@ -1,17 +1,27 @@
 #!/bin/sh
 set -e
 
-tcc_dir="tinycc"
-tcc="$tcc_dir/tcc"
+abs_dir="$(pwd -W 2>/dev/null || pwd)"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) exe=".exe" ;;
+  *)                    exe="" ;;
+esac
+
+tcc_name="tinycc"
+tcc_dir="$abs_dir/$tcc_name"
+tcc="$tcc_dir/tcc$exe"
+
+vkh_name="Vulkan_Headers"
+vkh_dir="$abs_dir/$vkh_name"
+
+glsl_name="glslang"
+glsl_dir="$abs_dir/$glsl_name"
+glsl="$glsl_dir/build/StandAlone/glslang$exe"
 
 name="roundabout"
-main_src="main.c"
-src_dir="src"
+main_src="$abs_dir/main.c"
 
-abs_dir="$(pwd -W 2>/dev/null || pwd)"
-
-abs_src_dir="$abs_dir/$src_dir"
-abs_tcc_dir="$abs_dir/$tcc_dir"
+src_dir="$abs_dir/src"
 
 if [ ! -e "$tcc" ]; then
   echo "Config not found; run \"./config\""
@@ -32,15 +42,17 @@ done
 cflags="$@"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*|Windows_NT)
-    cflags="$cflags -I$abs_src_dir -B$abs_tcc_dir/win32 -I$abs_tcc_dir/include -L$abs_tcc_dir"
+    cflags="$cflags -I$src_dir -B$tcc_dir/win32 -I$tcc_dir/include -L$tcc_dir -I$vkh_dir/include"
+    ldflags="-lvulkan-1"
     name="$name.exe"
   ;;
   *)
-    cflags="$cflags -I$abs_src_dir -I$abs_tcc_dir/include -B$abs_tcc_dir"
+    cflags="$cflags -I$src_dir -I$tcc_dir/include -B$tcc_dir -I$vkh_dir/include"
+    ldflags="-lvulkan"
   ;;
 esac
 
-cmd="$tcc $cflags -o $name $main_src"
+cmd="$tcc $cflags -o $name $main_src $ldflags"
 
 echo "$cmd"
 $cmd
