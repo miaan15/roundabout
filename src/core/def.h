@@ -67,4 +67,17 @@ typedef double      f64;
 #define static_assert(condition) \
     typedef char _STATIC_ASSERT_CONCAT(static_assertion_, __LINE__)[(condition) ? 1 : -1]
 
+// Utils
+#define min(a, b) ({ \
+    __typeof__(a) _a = (a); \
+    __typeof__(b) _b = (b); \
+    _a < _b ? _a : _b; \
+})
+
+#define max(a, b) ({ \
+    __typeof__(a) _a = (a); \
+    __typeof__(b) _b = (b); \
+    _a > _b ? _a : _b; \
+})
+
 #endif

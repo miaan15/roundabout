@@ -26,9 +26,14 @@ INLINE void mem_zero(void* buf, usize size) {
     mem_set(buf, 0, size);
 }
 
-INLINE void mem_copy(void* restrict to, const void* restrict from, size_t size) {
+INLINE void mem_copy(void* restrict to, const void* restrict from, usize size) {
     if (size == 0) { return; }
     memcpy(to, from, size);
+}
+
+INLINE bool mem_equal(void* a, void* b, usize size) {
+    if (size == 0) { return true; }
+    return memcmp(a, b, size) == 0;
 }
 
 #define swap(a, b) do { \

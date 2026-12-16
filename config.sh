@@ -76,6 +76,9 @@ CompileFlags:
     - $abs_tcc_dir/win32/include/winapi
     - -I
     - $abs_dir/src
+
+Diagnostics:
+  UnusedIncludes: None
 EOF
     ;;
     *)
@@ -90,6 +93,9 @@ CompileFlags:
     - $abs_tcc_dir/include
     - -I
     - src
+
+Diagnostics:
+  UnusedIncludes: None
 EOF
     ;;
     esac

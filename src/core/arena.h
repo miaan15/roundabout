@@ -35,7 +35,8 @@ INTERNAL void arena_init(Arena* a, usize size) {
         MEM_RESERVE | MEM_COMMIT,
         PAGE_READWRITE);
     if (buf == NULL) {
-        log_error("arena_init: Failed to VirtualAlloc: error = %d", (i32)GetLastError());
+        log_error("arena_init: Failed to VirtualAlloc: error = %d",
+                  (i32)GetLastError());
         assert(0);
         return;
     }
@@ -71,7 +72,8 @@ INTERNAL void arena_destroy(Arena* a) {
 
 #if PLATFORM_WINDOWS
     if (!VirtualFree(a->buf, 0, MEM_RELEASE)) {
-        log_error("arena_destroy: Failed to VirtualFree: error = %d", (i32)GetLastError());
+        log_error("arena_destroy: Failed to VirtualFree: error = %d",
+                  (i32)GetLastError());
         assert(0);
         return;
     }

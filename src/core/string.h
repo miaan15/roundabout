@@ -2,6 +2,7 @@
 #define CORE_STRING_H
 
 #include "def.h"
+#include "atomic.h"
 #include "mem.h"
 
 // c-string
@@ -9,7 +10,7 @@ INLINE i32 cstring_len(const char* cstr) {
     return strlen(cstr);
 }
 
-INLINE u64 cstring_get_64(const char* cstr, i32 idx) {
+INLINE u64 cstring_as_u64(const char* cstr, i32 idx) {
     assert(cstr != NULL);
     assert(0 <= idx && idx < cstring_len(cstr));
 
@@ -19,24 +20,32 @@ INLINE u64 cstring_get_64(const char* cstr, i32 idx) {
 
     u64 res = 0;
     char* res_dest_ptr = (char*)(&res) + (sizeof(u64) - size);
-    mem_copy(&res_dest_ptr, &cstr[idx], size);
+    mem_copy(res_dest_ptr, &cstr[idx], size);
     return res;
 }
 
 INLINE bool cstring_equal(const char* a, const char* b) {
     assert(a != NULL);
     assert(b != NULL);
+    return strcmp(a, b) == 0;
+}
 
-    i32 len_a = cstring_len(a);
-    i32 len_b = cstring_len(b);
-    if (len_a != len_b) { return false; }
+INLINE void cstring_reset(char* str) {
+    assert(str != NULL);
+    str[0] = '\0';
+}
 
-    for (i32 i = 0; i < len_a; i += sizeof(u64)) {
-        if (cstring_get_64(a, i) != cstring_get_64(b, i)) {
-            return false;
-        }
-    }
-    return true;
+INLINE void cstring_add(char* dest, usize dest_cap, const char* str) {
+    assert(dest != NULL);
+    assert(str != NULL);
+    assert_valid_buf(dest, dest_cap);
+
+    i32 dest_len = cstring_len(dest);
+    i32 str_len = cstring_len(str);
+    i32 copy_len = min(str_len, dest_cap - dest_len - 1);
+
+    mem_copy(dest + dest_len, str, copy_len);
+    dest[dest_len + copy_len] = '\0';
 }
 
 // modern String
@@ -51,48 +60,49 @@ INLINE String string(const char* cstr) {
     return (String){ (char*)cstr, len };
 }
 
-INLINE char string_get(String str, i32 idx) {
+INLINE char string_char(String str, i32 idx) {
     assert(str.buf != NULL);
     assert(0 <= idx && idx < str.len);
 
     return str.buf[idx];
 }
 
-INLINE u64 string_get_64(String str, i32 idx) {
+INLINE u64 string_as_u64(String str, i32 idx) {
     assert(str.buf != NULL);
-    assert(0 <= idx && idx + sizeof(u64) - 1 < str.len);
+    assert(0 <= idx && idx < str.len);
 
     usize size = sizeof(u64);
     if (idx + size > str.len) { size = str.len - idx; }
 
     u64 res = 0;
     char* res_dest_ptr = (char*)(&res) + (sizeof(u64) - size);
-    mem_copy(&res_dest_ptr, &str.buf[idx], size);
+    mem_copy(res_dest_ptr, &str.buf[idx], size);
     return res;
 }
 
 INLINE bool string_equal(String a, String b) {
     assert(a.buf != NULL);
     assert(b.buf != NULL);
-
-    if (a.len != b.len) { return false; }
-
-    for (i32 i = 0; i < a.len; i += sizeof(u64)) {
-        if (string_get_64(a, i) != string_get_64(b, i)) {
-            return false;
-        }
-    }
-    return true;
+    if (a.len != b.len) return false;
+    return mem_equal(a.buf, b.buf, a.len);
 }
 
-INTERNAL i32 string_copy_raw(char* dest, usize dest_cap, String str) {
+
+INLINE void string_reset(String str) {
+    assert(str.buf != NULL);
+    str.buf[0] = '\0';
+    str.len = 0;
+}
+
+INTERNAL i32 string_copy(char* dest, usize dest_cap, String str) {
     assert(str.buf != NULL);
     assert_valid_buf(dest, dest_cap);
 
     i32 dest_len = str.len;
     if (dest_cap > 0 && dest_len > dest_cap - 1) {
-        // TODO log warn
         dest_len = dest_cap - 1;
+        // warning
+        assert(false);
     }
     assert_valid_buf(dest, dest_len);
 
@@ -102,15 +112,16 @@ INTERNAL i32 string_copy_raw(char* dest, usize dest_cap, String str) {
     return dest_len;
 }
 
-INTERNAL i32 string_concat_raw(char* dest, usize dest_cap, String a, String b) {
+INTERNAL i32 string_concat(char* dest, usize dest_cap, String a, String b) {
     assert(a.buf != NULL);
     assert(b.buf != NULL);
     assert_valid_buf(dest, dest_cap);
 
     i32 dest_len = a.len + b.len;
     if (dest_cap > 0 && dest_len > dest_cap - 1) {
-        // TODO log warn
         dest_len = dest_cap - 1;
+        // warning
+        assert(false);
     }
     assert_valid_buf(dest, dest_len);
 
@@ -123,8 +134,9 @@ INTERNAL i32 string_concat_raw(char* dest, usize dest_cap, String a, String b) {
 }
 
 // string format
-// this format is very specific about type, it is not for generic uses at all
-INTERNAL i32 string_format_raw_va_list(char* dest, usize dest_cap, const char* format, va_list args) {
+// this format is very specific about type,
+//   mostly just for my own context so it is not generic at all
+INTERNAL i32 string_format_va_list(char* dest, usize dest_cap, const char* format, va_list args) {
     assert(format != NULL);
     assert_valid_buf(dest, dest_cap);
 
@@ -359,113 +371,107 @@ INTERNAL i32 string_format_raw_va_list(char* dest, usize dest_cap, const char* f
     return dest_len;
 }
 
-INTERNAL i32 string_format_raw(char* dest, usize dest_cap, const char* format, ...) {
+INTERNAL i32 string_format(char* dest, usize dest_cap, const char* format, ...) {
     va_list args;
     va_start(args, format);
-    i32 len = string_format_raw_va_list(dest, dest_cap, format, args);
+    i32 len = string_format_va_list(dest, dest_cap, format, args);
     va_end(args);
 
     return len;
 }
 
-// TODO this definitely not multithread safe
-// string system (runtime)
+// StringStore system:
+//   stores string in "ring buffer", so its element-string are temporary and has fixed size cap
+//   this is suppose to store most of strings since most of strings are temporary anyway
+//
+//   all string_store utilities are required a StringStore*, that is "where" the data of the produced string will be
 typedef struct {
-    i32     str_lens[3];
-    usize   ring_caps[3];
-    i32     ring_heads[3];
-
-    usize   temp_str_cap_size;
-
+    i32     str_len;
     char*   buf;
-    char*   ring_bufs[3];
-    char*   temp_str_buf;
-} StringSys;
-// aside from static string, all strings are treated as temporary
-//   all strings are allocated from a 'ring buffer'
-//   base on a string length, it will either be allocated in ring[0/1/2] (ring 0 < ring 1 < ring 2)
-//   in a same ring, there should not be > ._ring_cap strings at the same time
+    i32     ring_cap;
+    i32     ring_head;
+} StringStore;
 
-GLOBAL StringSys string_sys;
-// string_sys init is handled in runtime_impl.h
+INTERNAL StringStore string_store_make(void* buf, usize buf_cap, i32 str_len, i32 cap) {
+    assert(buf != NULL);
+    assert_valid_buf(buf, buf_cap);
+    assert(str_len > 0);
+    assert(cap > 0);
 
-INLINE i32 string_get_ring_idx_by_len(i32 len) {
-    for (i32 i = 0; i < 3; i++) {
-        if (len < string_sys.str_lens[i]) {
-            return i;
-        }
+    usize slot_cap   = (usize)str_len + 1;
+    usize store_size = slot_cap * (usize)cap;
+    if (buf_cap < store_size) {
+        store_size = buf_cap;
+        // warning
+        assert(false);
     }
-    assert(false);
-    return 2;
+
+    i32 ring_cap = (i32)(store_size / slot_cap);
+    assert(ring_cap > 0);
+
+    return (StringStore){
+        .str_len   = str_len,
+        .buf       = (char*)buf,
+        .ring_cap  = ring_cap,
+        .ring_head = 0,
+    };
 }
 
-INLINE char* string_get_str_ptr_of_head_by_idx(i32 idx) {
-    return string_sys.ring_bufs[idx] + (string_sys.ring_heads[idx]
-                                        * (string_sys.str_lens[idx] + 1));
+INLINE i32 string_store_get_and_increase_head(StringStore* store) {
+    assert(store != NULL);
+    assert(store->ring_cap > 0);
+
+    i32 raw_head = atomic_i32_add(&store->ring_head, 1);
+    return raw_head % store->ring_cap;
 }
 
-INLINE i32 string_get_str_max_len_by_idx(i32 idx) {
-    return string_sys.ring_caps[idx];
-}
-
-INLINE void string_update_ring_head(i32 idx) {
-    string_sys.ring_heads[idx] = (string_sys.ring_heads[idx] + 1)
-                                 % string_sys.ring_caps[idx];
-}
-
-INTERNAL String string_copy(String str) {
+INTERNAL String string_store_copy(StringStore* store, String str) {
+    assert(store != NULL);
     assert(str.buf != NULL);
 
-    i32 len = str.len;
-    i32 ring_idx = string_get_ring_idx_by_len(len);
-    char* ptr = string_get_str_ptr_of_head_by_idx(ring_idx);
-    i32 max_len = string_get_str_max_len_by_idx(ring_idx);
+    i32   idx      = string_store_get_and_increase_head(store);
+    usize dest_cap = (usize)store->str_len + 1;
+    char* dest     = store->buf + ((usize)idx * dest_cap);
+    i32   dest_len = string_copy(dest, dest_cap, str);
 
-    string_copy_raw(ptr, string_sys.str_lens[ring_idx] + 1, str);
-    ptr[len] = '\0';
-
-    string_update_ring_head(ring_idx);
-
-    return (String){ ptr, len };
+    return (String){ dest, dest_len };
 }
 
-INTERNAL String string_concat(String a, String b) {
+INTERNAL String string_store_concat(StringStore* store, String a, String b) {
+    assert(store != NULL);
     assert(a.buf != NULL);
     assert(b.buf != NULL);
 
-    i32 len = a.len + b.len;
-    i32 ring_idx = string_get_ring_idx_by_len(len);
-    char* ptr = string_get_str_ptr_of_head_by_idx(ring_idx);
-    i32 max_len = string_get_str_max_len_by_idx(ring_idx);
+    i32   idx      = string_store_get_and_increase_head(store);
+    usize dest_cap = (usize)store->str_len + 1;
+    char* dest     = store->buf + ((usize)idx * dest_cap);
+    i32   dest_len = string_concat(dest, dest_cap, a, b);
 
-    string_concat_raw(ptr, string_sys.str_lens[ring_idx] + 1, a, b);
-    ptr[len] = '\0';
-
-    string_update_ring_head(ring_idx);
-
-    return (String){ ptr, len };
+    return (String){ dest, dest_len };
 }
 
-INTERNAL String string_format(const char* format, ...) {
+INTERNAL String string_store_format_va_list(StringStore* store, const char* format, va_list args) {
+    assert(store != NULL);
+    assert(format != NULL);
+
+    i32   idx      = string_store_get_and_increase_head(store);
+    usize dest_cap = (usize)store->str_len + 1;
+    char* dest     = store->buf + ((usize)idx * dest_cap);
+    i32   dest_len = string_format_va_list(dest, dest_cap, format, args);
+
+    return (String){ dest, dest_len };
+}
+
+INTERNAL String string_store_format(StringStore* store, const char* format, ...) {
+    assert(store != NULL);
     assert(format != NULL);
 
     va_list args;
     va_start(args, format);
-    i32 len = string_format_raw_va_list(string_sys.temp_str_buf,
-                                        string_sys.temp_str_cap_size,
-                                        format, args);
+    String res = string_store_format_va_list(store, format, args);
     va_end(args);
 
-    i32 ring_idx = string_get_ring_idx_by_len(len);
-    char* ptr = string_get_str_ptr_of_head_by_idx(ring_idx);
-    i32 max_len = string_get_str_max_len_by_idx(ring_idx);
-
-    // FIXME this kind of thing is not safe in multithread context
-    mem_copy(ptr, string_sys.temp_str_buf, len + 1);
-
-    string_update_ring_head(ring_idx);
-
-    return (String){ ptr, len };
+    return res;
 }
 
 #endif
