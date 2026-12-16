@@ -29,14 +29,14 @@ for opt do
   esac
 done
 
-cflags="$@ -I$abs_src_dir"
+cflags="$@"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*|Windows_NT)
-    cflags="$cflags -B$abs_tcc_dir/win32 -I$abs_tcc_dir/include -L$abs_tcc_dir"
+    cflags="$cflags -I$abs_src_dir -B$abs_tcc_dir/win32 -I$abs_tcc_dir/include -L$abs_tcc_dir"
     name="$name.exe"
   ;;
   *)
-    cflags="$cflags -I$abs_tcc_dir/include -B$abs_tcc_dir"
+    cflags="$cflags -I$abs_src_dir -I$abs_tcc_dir/include -B$abs_tcc_dir"
   ;;
 esac
 
