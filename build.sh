@@ -8,6 +8,11 @@ name="roundabout"
 main_src="main.c"
 src_dir="src"
 
+abs_dir="$(pwd -W 2>/dev/null || pwd)"
+
+abs_src_dir="$abs_dir/$src_dir"
+abs_tcc_dir="$abs_dir/$tcc_dir"
+
 if [ ! -e "$tcc" ]; then
   echo "Config not found; run \"./config\""
   exit 1
@@ -24,14 +29,14 @@ for opt do
   esac
 done
 
-cflags="$@ -I$src_dir"
+cflags="$@ -I$abs_src_dir"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*|Windows_NT)
-    cflags="$cflags -B$tcc_dir/win32 -I$tcc_dir/include -L$tcc_dir"
+    cflags="$cflags -B$abs_tcc_dir/win32 -I$abs_tcc_dir/include -L$abs_tcc_dir"
     name="$name.exe"
   ;;
   *)
-    cflags="$cflags -B$tcc_dir"
+    cflags="$cflags -I$abs_tcc_dir/include -B$abs_tcc_dir"
   ;;
 esac
 
