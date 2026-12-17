@@ -63,7 +63,6 @@ IN String string(const char* cstr) {
 IN char string_char(String str, i32 idx) {
     assert(str.buf != NULL);
     assert(0 <= idx && idx < str.len);
-
     return str.buf[idx];
 }
 
@@ -380,99 +379,93 @@ IN i32 string_format(char* dest, usize dest_cap, const char* format, ...) {
     return len;
 }
 
-// StringStore system:
-//   stores string in "ring buffer", so its element-string are temporary and has fixed size cap
-//   this is suppose to store most of strings since most of strings are temporary anyway
+// StringRing system:
+//   rings string in "ring buffer", so its element-string are temporary and has fixed size cap
+//   this is suppose to ring most of strings since most of strings are temporary anyway
 //
-//   all string_store utilities are required a StringStore*, that is "where" the data of the produced string will be
+//   all string_ring utilities are required a StringRing*, that is "where" the data of the produced string will be
 typedef struct {
     i32     str_len;
     char*   buf;
     i32     ring_cap;
     i32     ring_head;
-} StringStore;
+} StringRing;
 
-IN StringStore string_store_make(void* buf, usize buf_cap, i32 str_len, i32 cap, usize* o_alloced_size) {
+IN usize string_ring_init(StringRing* ring, void* buf, usize buf_cap, i32 str_len, i32 cap) {
+    assert(ring != NULL);
     assert(buf != NULL);
     assert_valid_buf(buf, buf_cap);
     assert(str_len > 0);
     assert(cap > 0);
 
-    usize slot_size  = str_len + 1;
-    usize store_size = slot_size * cap;
-    if (buf_cap < store_size) {
-        store_size = buf_cap;
-        // warning
-        assert(false);
-    }
+    if (ring == NULL) { return 0; }
 
-    i32 ring_cap = (i32)(store_size / slot_size);
-    assert(ring_cap > 0);
+    usize slot_size = str_len + 1;
+    usize ring_size = slot_size * cap;
+    if (buf_cap < ring_size) { assert(0); return 0; }
 
-    if (o_alloced_size != NULL) {
-        *o_alloced_size = store_size;
-    }
-
-    return (StringStore){
-        .str_len   = str_len,
-        .buf       = (char*)buf,
-        .ring_cap  = ring_cap,
-        .ring_head = 0,
+    *ring = (StringRing){
+        .str_len    = str_len,
+        .buf        = (char*)buf,
+        .ring_cap   = cap,
+        .ring_head  = 0,
     };
+
+    return ring_size;
 }
 
-IN i32 string_store_get_and_increase_head(StringStore* store) {
-    assert(store != NULL);
-    assert(store->ring_cap > 0);
+IN i32 string_ring_get_and_increase_head(StringRing* ring) {
+    assert(ring != NULL);
+    assert(ring->ring_cap > 0);
 
-    i32 raw_head = atomic_i32_add(&store->ring_head, 1);
-    return raw_head % store->ring_cap;
+    i32 raw_head = atomic_i32_add(&ring->ring_head, 1);
+    return raw_head % ring->ring_cap;
 }
 
-IN String string_store_copy(StringStore* store, String str) {
-    assert(store != NULL);
+IN String string_ring_copy(StringRing* ring, String str) {
+    assert(ring != NULL);
     assert(str.buf != NULL);
 
-    i32   idx      = string_store_get_and_increase_head(store);
-    usize dest_cap = store->str_len + 1;
-    char* dest     = store->buf + (idx * dest_cap);
-    i32   dest_len = string_copy(dest, dest_cap, str);
+    i32 idx         = string_ring_get_and_increase_head(ring);
+    usize dest_cap  = ring->str_len + 1;
+    char* dest      = ring->buf + (idx * dest_cap);
+    i32 dest_len    = string_copy(dest, dest_cap, str);
 
     return (String){ dest, dest_len };
 }
 
-IN String string_store_concat(StringStore* store, String a, String b) {
-    assert(store != NULL);
+IN String string_ring_concat(StringRing* ring, String a, String b) {
+    assert(ring != NULL);
     assert(a.buf != NULL);
     assert(b.buf != NULL);
 
-    i32   idx      = string_store_get_and_increase_head(store);
-    usize dest_cap = store->str_len + 1;
-    char* dest     = store->buf + (idx * dest_cap);
-    i32   dest_len = string_concat(dest, dest_cap, a, b);
+    i32 idx         = string_ring_get_and_increase_head(ring);
+    usize dest_cap  = ring->str_len + 1;
+    char* dest      = ring->buf + (idx * dest_cap);
+    i32 dest_len    = string_concat(dest, dest_cap, a, b);
 
     return (String){ dest, dest_len };
 }
 
-IN String string_store_format_va_list(StringStore* store, const char* format, va_list args) {
-    assert(store != NULL);
+IN String string_ring_format_va_list(StringRing* ring, const char* format, va_list args) {
+    assert(ring != NULL);
     assert(format != NULL);
 
-    i32   idx      = string_store_get_and_increase_head(store);
-    usize dest_cap = store->str_len + 1;
-    char* dest     = store->buf + (idx * dest_cap);
-    i32   dest_len = string_format_va_list(dest, dest_cap, format, args);
+    i32 idx         = string_ring_get_and_increase_head(ring);
+    usize dest_cap  = ring->str_len + 1;
+    char* dest      = ring->buf + (idx * dest_cap);
+    i32 dest_len    = string_format_va_list(dest, dest_cap, format, args);
 
     return (String){ dest, dest_len };
 }
 
-IN String string_store_format(StringStore* store, const char* format, ...) {
-    assert(store != NULL);
+IN String string_ring_format(StringRing* ring, const char* format, ...) {
+    assert(ring != NULL);
     assert(format != NULL);
 
     va_list args;
     va_start(args, format);
-    String res = string_store_format_va_list(store, format, args);
+    String res = string_ring_format_va_list(ring, format, args);
     va_end(args);
 
     return res;

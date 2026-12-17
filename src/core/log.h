@@ -26,15 +26,15 @@ typedef struct {
 
 IN const char* LOG_LEVEL_HEADER_STR(LOG_LEVEL level) {
     switch (level) {
-    case LOG_LEVEL_TRACE:   return "[\033[36mTRACE\033[0m] ";
-    case LOG_LEVEL_DEBUG:   return "[\033[34mDEBUG\033[0m] ";
-    case LOG_LEVEL_INFO:    return "[\033[32mINFO\033[0m]  ";
-    case LOG_LEVEL_WARN:    return "[\033[33mWARN\033[0m]  ";
-    case LOG_LEVEL_ERROR:   return "[\033[31mERROR\033[0m] ";
+    case LOG_LEVEL_TRACE:   return "[\033[36mTRACE\033[0m]. ";
+    case LOG_LEVEL_DEBUG:   return "[\033[34mDEBUG\033[0m]. ";
+    case LOG_LEVEL_INFO:    return "[\033[32mINFO\033[0m] . ";
+    case LOG_LEVEL_WARN:    return "[\033[33mWARN\033[0m] . ";
+    case LOG_LEVEL_ERROR:   return "[\033[31mERROR\033[0m]. ";
     default:                return "";
     }
 }
-#define LOG_LEVEL_HEADER_STR_LEN (cstring_len(LOG_LEVEL_HEADER_STR(LOG_LEVEL_INFO)))
+#define LOG_LEVEL_HEADER_STR_LEN 18
 
 IN_VAR FILE*    _log_default_streams[1];
 IN_VAR LogSink  log_default_sink;
