@@ -19,7 +19,7 @@ typedef struct {
     usize   head;
 } Arena;
 
-INTERNAL void arena_init(Arena* a, usize size) {
+IN void arena_init(Arena* a, usize size) {
     assert(a != NULL);
     assert(a->buf == NULL);
     assert(size > 0);
@@ -66,7 +66,7 @@ INTERNAL void arena_init(Arena* a, usize size) {
 #endif
 }
 
-INTERNAL void arena_destroy(Arena* a) {
+IN void arena_destroy(Arena* a) {
     assert(a != NULL);
     assert(a->buf != NULL);
 
@@ -90,15 +90,19 @@ INTERNAL void arena_destroy(Arena* a) {
     a->head = 0;
 }
 
-INTERNAL void arena_reset(Arena* a) {
+IN void arena_reset(Arena* a) {
     assert(a != NULL);
     assert(a->buf != NULL);
-
-    mem_zero(a->buf, a->size);
     a->head = 0;
 }
 
-INTERNAL void* arena_alloc(Arena* a, usize size) {
+IN void arena_zero(Arena* a) {
+    assert(a != NULL);
+    assert(a->buf != NULL);
+    mem_zero(a->buf, a->size);
+}
+
+IN void* arena_alloc(Arena* a, usize size) {
     assert(a != NULL);
     assert(a->buf != NULL);
     assert(size > 0);
@@ -119,7 +123,7 @@ INTERNAL void* arena_alloc(Arena* a, usize size) {
     return res;
 }
 
-INTERNAL void arena_init_over(Arena* a, void* ptr, usize size) {
+IN void arena_init_over(Arena* a, void* ptr, usize size) {
     assert(a != NULL);
     assert(ptr != NULL);
     assert(size > 0);
@@ -128,6 +132,12 @@ INTERNAL void arena_init_over(Arena* a, void* ptr, usize size) {
     a->buf = ptr;
     a->size = size;
     a->head = 0;
+}
+
+IN usize arena_remaining(Arena* a) {
+    assert(a != NULL);
+    assert(a->buf != NULL);
+    return a->size - a->head;
 }
 
 #endif

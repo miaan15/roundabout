@@ -6,11 +6,11 @@
 #include "mem.h"
 
 // c-string
-INLINE i32 cstring_len(const char* cstr) {
-    return strlen(cstr);
+IN i32 cstring_len(const char* cstr) {
+    return (i32)strlen(cstr);
 }
 
-INLINE u64 cstring_as_u64(const char* cstr, i32 idx) {
+IN u64 cstring_as_u64(const char* cstr, i32 idx) {
     assert(cstr != NULL);
     assert(0 <= idx && idx < cstring_len(cstr));
 
@@ -24,25 +24,25 @@ INLINE u64 cstring_as_u64(const char* cstr, i32 idx) {
     return res;
 }
 
-INLINE bool cstring_equal(const char* a, const char* b) {
+IN bool cstring_equal(const char* a, const char* b) {
     assert(a != NULL);
     assert(b != NULL);
     return strcmp(a, b) == 0;
 }
 
-INLINE void cstring_reset(char* str) {
+IN void cstring_reset(char* str) {
     assert(str != NULL);
     str[0] = '\0';
 }
 
-INLINE void cstring_add(char* dest, usize dest_cap, const char* str) {
+IN void cstring_add(char* dest, usize dest_cap, const char* str) {
     assert(dest != NULL);
     assert(str != NULL);
     assert_valid_buf(dest, dest_cap);
 
     i32 dest_len = cstring_len(dest);
     i32 str_len = cstring_len(str);
-    i32 copy_len = min(str_len, dest_cap - dest_len - 1);
+    i32 copy_len = min(str_len, (i32)(dest_cap - dest_len - 1));
 
     mem_copy(dest + dest_len, str, copy_len);
     dest[dest_len + copy_len] = '\0';
@@ -54,20 +54,20 @@ typedef struct {
     i32     len;
 } String;
 
-INLINE String string(const char* cstr) {
+IN String string(const char* cstr) {
     assert(cstr != NULL);
     i32 len = cstring_len(cstr);
     return (String){ (char*)cstr, len };
 }
 
-INLINE char string_char(String str, i32 idx) {
+IN char string_char(String str, i32 idx) {
     assert(str.buf != NULL);
     assert(0 <= idx && idx < str.len);
 
     return str.buf[idx];
 }
 
-INLINE u64 string_as_u64(String str, i32 idx) {
+IN u64 string_as_u64(String str, i32 idx) {
     assert(str.buf != NULL);
     assert(0 <= idx && idx < str.len);
 
@@ -80,7 +80,7 @@ INLINE u64 string_as_u64(String str, i32 idx) {
     return res;
 }
 
-INLINE bool string_equal(String a, String b) {
+IN bool string_equal(String a, String b) {
     assert(a.buf != NULL);
     assert(b.buf != NULL);
     if (a.len != b.len) return false;
@@ -88,19 +88,19 @@ INLINE bool string_equal(String a, String b) {
 }
 
 
-INLINE void string_reset(String str) {
+IN void string_reset(String str) {
     assert(str.buf != NULL);
     str.buf[0] = '\0';
     str.len = 0;
 }
 
-INTERNAL i32 string_copy(char* dest, usize dest_cap, String str) {
+IN i32 string_copy(char* dest, usize dest_cap, String str) {
     assert(str.buf != NULL);
     assert_valid_buf(dest, dest_cap);
 
     i32 dest_len = str.len;
     if (dest_cap > 0 && dest_len > dest_cap - 1) {
-        dest_len = dest_cap - 1;
+        dest_len = (i32)(dest_cap - 1);
         // warning
         assert(false);
     }
@@ -112,14 +112,14 @@ INTERNAL i32 string_copy(char* dest, usize dest_cap, String str) {
     return dest_len;
 }
 
-INTERNAL i32 string_concat(char* dest, usize dest_cap, String a, String b) {
+IN i32 string_concat(char* dest, usize dest_cap, String a, String b) {
     assert(a.buf != NULL);
     assert(b.buf != NULL);
     assert_valid_buf(dest, dest_cap);
 
     i32 dest_len = a.len + b.len;
     if (dest_cap > 0 && dest_len > dest_cap - 1) {
-        dest_len = dest_cap - 1;
+        dest_len = (i32)(dest_cap - 1);
         // warning
         assert(false);
     }
@@ -136,12 +136,12 @@ INTERNAL i32 string_concat(char* dest, usize dest_cap, String a, String b) {
 // string format
 // this format is very specific about type,
 //   mostly just for my own context so it is not generic at all
-INTERNAL i32 string_format_va_list(char* dest, usize dest_cap, const char* format, va_list args) {
+IN i32 string_format_va_list(char* dest, usize dest_cap, const char* format, va_list args) {
     assert(format != NULL);
     assert_valid_buf(dest, dest_cap);
 
     i32 dest_len    = 0;
-    i32 max_len     = dest_cap - 1; // left 1 exceed byte
+    i32 max_len     = (i32)(dest_cap - 1); // left 1 exceed byte
 
 #define _APPEND_DEST(cstr, len) do { \
     i32 rem = max_len - dest_len; \
@@ -338,8 +338,8 @@ INTERNAL i32 string_format_va_list(char* dest, usize dest_cap, const char* forma
                     }
 
                     specstr_buf[specstr_len++] = '.';
-                    specstr_buf[specstr_len++] = (frac_part / 10) + '0';
-                    specstr_buf[specstr_len++] = (frac_part % 10) + '0';
+                    specstr_buf[specstr_len++] = (char)((frac_part / 10) + '0');
+                    specstr_buf[specstr_len++] = (char)((frac_part % 10) + '0');
                 }
             } break;
 
@@ -371,7 +371,7 @@ INTERNAL i32 string_format_va_list(char* dest, usize dest_cap, const char* forma
     return dest_len;
 }
 
-INTERNAL i32 string_format(char* dest, usize dest_cap, const char* format, ...) {
+IN i32 string_format(char* dest, usize dest_cap, const char* format, ...) {
     va_list args;
     va_start(args, format);
     i32 len = string_format_va_list(dest, dest_cap, format, args);
@@ -392,22 +392,26 @@ typedef struct {
     i32     ring_head;
 } StringStore;
 
-INTERNAL StringStore string_store_make(void* buf, usize buf_cap, i32 str_len, i32 cap) {
+IN StringStore string_store_make(void* buf, usize buf_cap, i32 str_len, i32 cap, usize* o_alloced_size) {
     assert(buf != NULL);
     assert_valid_buf(buf, buf_cap);
     assert(str_len > 0);
     assert(cap > 0);
 
-    usize slot_cap   = (usize)str_len + 1;
-    usize store_size = slot_cap * (usize)cap;
+    usize slot_size  = str_len + 1;
+    usize store_size = slot_size * cap;
     if (buf_cap < store_size) {
         store_size = buf_cap;
         // warning
         assert(false);
     }
 
-    i32 ring_cap = (i32)(store_size / slot_cap);
+    i32 ring_cap = (i32)(store_size / slot_size);
     assert(ring_cap > 0);
+
+    if (o_alloced_size != NULL) {
+        *o_alloced_size = store_size;
+    }
 
     return (StringStore){
         .str_len   = str_len,
@@ -417,7 +421,7 @@ INTERNAL StringStore string_store_make(void* buf, usize buf_cap, i32 str_len, i3
     };
 }
 
-INLINE i32 string_store_get_and_increase_head(StringStore* store) {
+IN i32 string_store_get_and_increase_head(StringStore* store) {
     assert(store != NULL);
     assert(store->ring_cap > 0);
 
@@ -425,44 +429,44 @@ INLINE i32 string_store_get_and_increase_head(StringStore* store) {
     return raw_head % store->ring_cap;
 }
 
-INTERNAL String string_store_copy(StringStore* store, String str) {
+IN String string_store_copy(StringStore* store, String str) {
     assert(store != NULL);
     assert(str.buf != NULL);
 
     i32   idx      = string_store_get_and_increase_head(store);
-    usize dest_cap = (usize)store->str_len + 1;
-    char* dest     = store->buf + ((usize)idx * dest_cap);
+    usize dest_cap = store->str_len + 1;
+    char* dest     = store->buf + (idx * dest_cap);
     i32   dest_len = string_copy(dest, dest_cap, str);
 
     return (String){ dest, dest_len };
 }
 
-INTERNAL String string_store_concat(StringStore* store, String a, String b) {
+IN String string_store_concat(StringStore* store, String a, String b) {
     assert(store != NULL);
     assert(a.buf != NULL);
     assert(b.buf != NULL);
 
     i32   idx      = string_store_get_and_increase_head(store);
-    usize dest_cap = (usize)store->str_len + 1;
-    char* dest     = store->buf + ((usize)idx * dest_cap);
+    usize dest_cap = store->str_len + 1;
+    char* dest     = store->buf + (idx * dest_cap);
     i32   dest_len = string_concat(dest, dest_cap, a, b);
 
     return (String){ dest, dest_len };
 }
 
-INTERNAL String string_store_format_va_list(StringStore* store, const char* format, va_list args) {
+IN String string_store_format_va_list(StringStore* store, const char* format, va_list args) {
     assert(store != NULL);
     assert(format != NULL);
 
     i32   idx      = string_store_get_and_increase_head(store);
-    usize dest_cap = (usize)store->str_len + 1;
-    char* dest     = store->buf + ((usize)idx * dest_cap);
+    usize dest_cap = store->str_len + 1;
+    char* dest     = store->buf + (idx * dest_cap);
     i32   dest_len = string_format_va_list(dest, dest_cap, format, args);
 
     return (String){ dest, dest_len };
 }
 
-INTERNAL String string_store_format(StringStore* store, const char* format, ...) {
+IN String string_store_format(StringStore* store, const char* format, ...) {
     assert(store != NULL);
     assert(format != NULL);
 

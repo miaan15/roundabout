@@ -3,7 +3,7 @@
 
 #include "def.h"
 
-INLINE i32 atomic_i32_add(volatile i32* ptr, i32 val) {
+IN i32 atomic_i32_add(volatile i32* ptr, i32 val) {
 #if defined(__x86_64__) || defined(__i386__)
     __asm__ __volatile__ (
         "lock; xaddl %0, %1"

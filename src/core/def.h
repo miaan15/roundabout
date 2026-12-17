@@ -10,10 +10,10 @@
 #include <float.h>
 
 //
-#define INTERNAL        static
-#define INLINE          inline
-#define GLOBAL          static
-#define LOCAL_PERSIST   static
+#define IN      static inline
+#define EX      extern
+#define IN_VAR  static
+#define EX_VAR  extern
 
 // Platform
 #define PLATFORM_WINDOWS        0
@@ -61,12 +61,6 @@ typedef intptr_t    iptr;
 
 typedef float       f32;
 typedef double      f64;
-
-// Static Assert
-#define _STATIC_ASSERT_CONCAT(a, b) a##b
-
-#define static_assert(condition) \
-    typedef char _STATIC_ASSERT_CONCAT(static_assertion_, __LINE__)[(condition) ? 1 : -1]
 
 // Utils
 #define min(a, b) ({ \

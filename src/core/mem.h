@@ -16,22 +16,22 @@
 #define assert_valid_buf(ptr, size) \
     assert(((volatile char*)ptr)[size - 1] == ((volatile char*)ptr)[size - 1]);
 
-INLINE void mem_set(void* buf, char val, usize size) {
+IN void mem_set(void* buf, char val, usize size) {
     if (size == 0) { return; }
     memset(buf, val, size);
 }
 
-INLINE void mem_zero(void* buf, usize size) {
+IN void mem_zero(void* buf, usize size) {
     if (size == 0) { return; }
     mem_set(buf, 0, size);
 }
 
-INLINE void mem_copy(void* restrict to, const void* restrict from, usize size) {
+IN void mem_copy(void* restrict to, const void* restrict from, usize size) {
     if (size == 0) { return; }
     memcpy(to, from, size);
 }
 
-INLINE bool mem_equal(void* a, void* b, usize size) {
+IN bool mem_equal(void* a, void* b, usize size) {
     if (size == 0) { return true; }
     return memcmp(a, b, size) == 0;
 }

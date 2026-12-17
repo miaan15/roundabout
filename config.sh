@@ -28,7 +28,7 @@ clean=
 for opt do
   case "$opt" in
   --clean)
-    clean=yes
+    clean=1
   ;;
   *)
     echo "hel nah, something wrong about your opts"

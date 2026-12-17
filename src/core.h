@@ -8,7 +8,7 @@
 #include "core/mem.h"
 #include "core/string.h"
 
-INTERNAL void core_init() {
+IN void core_init() {
     log_init();
 }
 

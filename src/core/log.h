@@ -24,7 +24,7 @@ typedef struct {
     i32     out_strs_head;
 } LogSink;
 
-INLINE const char* LOG_LEVEL_HEADER_STR(LOG_LEVEL level) {
+IN const char* LOG_LEVEL_HEADER_STR(LOG_LEVEL level) {
     switch (level) {
     case LOG_LEVEL_TRACE:   return "[\033[36mTRACE\033[0m] ";
     case LOG_LEVEL_DEBUG:   return "[\033[34mDEBUG\033[0m] ";
@@ -36,11 +36,11 @@ INLINE const char* LOG_LEVEL_HEADER_STR(LOG_LEVEL level) {
 }
 #define LOG_LEVEL_HEADER_STR_LEN (cstring_len(LOG_LEVEL_HEADER_STR(LOG_LEVEL_INFO)))
 
-GLOBAL FILE*    _log_default_streams[1];
-GLOBAL LogSink  log_default_sink;
+IN_VAR FILE*    _log_default_streams[1];
+IN_VAR LogSink  log_default_sink;
 #define LOG_DEFAULT_SINK (&log_default_sink)
 
-INTERNAL void log_init() {
+IN void log_init() {
     _log_default_streams[0] = stdout;
 
     log_default_sink = (LogSink){
@@ -50,12 +50,12 @@ INTERNAL void log_init() {
     };
 }
 
-INLINE char* _log_get_out_str_ptr(LogSink* sink) {
+IN char* _log_get_out_str_ptr(LogSink* sink) {
     i32 raw_head = atomic_i32_add(&sink->out_strs_head, 1);
     return sink->out_strs[raw_head % 4];
 }
 
-INTERNAL void log_sink_va_list(LogSink* sink, LOG_LEVEL level, const char* format, va_list args) {
+IN void log_sink_va_list(LogSink* sink, LOG_LEVEL level, const char* format, va_list args) {
     assert(sink != NULL);
     assert(sink->streams != NULL);
     assert_valid_buf(sink->streams, sink->stream_num);
@@ -80,70 +80,70 @@ INTERNAL void log_sink_va_list(LogSink* sink, LOG_LEVEL level, const char* forma
     }
 }
 
-INLINE void log_sink_trace(LogSink* sink, const char* format, ...) {
+IN void log_sink_trace(LogSink* sink, const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(sink, LOG_LEVEL_TRACE, format, args);
     va_end(args);
 }
 
-INLINE void log_sink_debug(LogSink* sink, const char* format, ...) {
+IN void log_sink_debug(LogSink* sink, const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(sink, LOG_LEVEL_DEBUG, format, args);
     va_end(args);
 }
 
-INLINE void log_sink_info(LogSink* sink, const char* format, ...) {
+IN void log_sink_info(LogSink* sink, const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(sink, LOG_LEVEL_INFO, format, args);
     va_end(args);
 }
 
-INLINE void log_sink_warn(LogSink* sink, const char* format, ...) {
+IN void log_sink_warn(LogSink* sink, const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(sink, LOG_LEVEL_WARN, format, args);
     va_end(args);
 }
 
-INLINE void log_sink_error(LogSink* sink, const char* format, ...) {
+IN void log_sink_error(LogSink* sink, const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(sink, LOG_LEVEL_ERROR, format, args);
     va_end(args);
 }
 
-INLINE void log_trace(const char* format, ...) {
+IN void log_trace(const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(LOG_DEFAULT_SINK, LOG_LEVEL_TRACE, format, args);
     va_end(args);
 }
 
-INLINE void log_debug(const char* format, ...) {
+IN void log_debug(const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(LOG_DEFAULT_SINK, LOG_LEVEL_DEBUG, format, args);
     va_end(args);
 }
 
-INLINE void log_info(const char* format, ...) {
+IN void log_info(const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(LOG_DEFAULT_SINK, LOG_LEVEL_INFO, format, args);
     va_end(args);
 }
 
-INLINE void log_warn(const char* format, ...) {
+IN void log_warn(const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(LOG_DEFAULT_SINK, LOG_LEVEL_WARN, format, args);
     va_end(args);
 }
 
-INLINE void log_error(const char* format, ...) {
+IN void log_error(const char* format, ...) {
     va_list args;
     va_start(args, format);
     log_sink_va_list(LOG_DEFAULT_SINK, LOG_LEVEL_ERROR, format, args);
