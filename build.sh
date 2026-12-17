@@ -1,7 +1,11 @@
 #!/bin/sh
 set -e
 
-abs_dir="$(pwd -W 2>/dev/null || pwd)"
+orig_dir="$(pwd)"
+abs_dir="$(cd "$(dirname "$0")" && pwd)"
+cd "$abs_dir"
+trap 'cd "$orig_dir"' EXIT
+
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) exe=".exe" ;;
   *)                    exe="" ;;
@@ -9,21 +13,18 @@ esac
 
 cc=$(command -v clang || command -v gcc)
 
-tcc_name="tinycc"
-tcc_dir="$abs_dir/$tcc_name"
-tcc="$tcc_dir/tcc$exe"
+tcc_dir="tinycc"
+tcc="./$tcc_dir/tcc$exe"
 
-vkh_name="Vulkan_Headers"
-vkh_dir="$abs_dir/$vkh_name"
+vkh_dir="Vulkan_Headers"
 
-glsl_name="glslang"
-glsl_dir="$abs_dir/$glsl_name"
-glsl="$glsl_dir/build/StandAlone/glslang$exe"
+glsl_dir="glslang"
+glsl="./$glsl_dir/build/StandAlone/glslang$exe"
 
 name="roundabout"
-main_src="$abs_dir/main.c"
+main_src="main.c"
 
-src_dir="$abs_dir/src"
+src_dir="src"
 
 check=
 
