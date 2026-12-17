@@ -1,8 +1,8 @@
 #ifndef CORE_STRING_H
 #define CORE_STRING_H
 
-#include "def.h"
 #include "atomic.h"
+#include "def.h"
 #include "mem.h"
 
 // c-string
@@ -102,7 +102,7 @@ IN i32 string_copy(char* dest, usize dest_cap, String str) {
     if (dest_cap > 0 && dest_len > dest_cap - 1) {
         dest_len = (i32)(dest_cap - 1);
         // warning
-        assert(false);
+        assert(0);
     }
     assert_valid_buf(dest, dest_len);
 
@@ -121,7 +121,7 @@ IN i32 string_concat(char* dest, usize dest_cap, String a, String b) {
     if (dest_cap > 0 && dest_len > dest_cap - 1) {
         dest_len = (i32)(dest_cap - 1);
         // warning
-        assert(false);
+        assert(0);
     }
     assert_valid_buf(dest, dest_len);
 

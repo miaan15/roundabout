@@ -53,7 +53,7 @@ done
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*|Windows_NT)
     cflags="$cflags -I$src_dir -B$tcc_dir/win32 -I$tcc_dir/include -L$tcc_dir -I$vkh_dir/include"
-    ldflags="-lvulkan-1"
+    ldflags="-lvulkan-1 -luser32"
     name="$name.exe"
   ;;
   *)

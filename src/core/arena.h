@@ -1,17 +1,10 @@
 #ifndef CORE_ARENA_H
 #define CORE_ARENA_H
 
-#include "mem.h"
+#include "def.h"
 #include "log.h"
-
-#if PLATFORM_WINDOWS
-#include <windows.h>
-#elif PLATFORM_POSIX
-#include <sys/mman.h>
-#include <unistd.h>
-#include <errno.h>
-#include <string.h>
-#endif
+#include "mem.h"
+#include "platform.h"
 
 typedef struct {
     void*   buf;
@@ -35,8 +28,7 @@ IN void arena_init(Arena* a, usize size) {
         MEM_RESERVE | MEM_COMMIT,
         PAGE_READWRITE);
     if (buf == NULL) {
-        log_error("arena_init: Failed to VirtualAlloc: error = %d",
-                  (i32)GetLastError());
+        log_error("arena_init: Failed to VirtualAlloc: error = %S", PLATFORM_ERROR_STR());
         assert(0);
         return;
     }
@@ -55,7 +47,7 @@ IN void arena_init(Arena* a, usize size) {
         -1,
         0);
     if (buf == MAP_FAILED) {
-        log_error("arena_init: Failed to mmap: %s", strerror(errno));
+        log_error("arena_init: Failed to mmap: %S", PLATFORM_ERROR_STR());
         assert(0);
         return;
     }
@@ -72,14 +64,13 @@ IN void arena_destroy(Arena* a) {
 
 #if PLATFORM_WINDOWS
     if (!VirtualFree(a->buf, 0, MEM_RELEASE)) {
-        log_error("arena_destroy: Failed to VirtualFree: error = %d",
-                  (i32)GetLastError());
+        log_error("arena_destroy: Failed to VirtualFree: error = %S", PLATFORM_ERROR_STR());
         assert(0);
         return;
     }
 #elif PLATFORM_POSIX
     if (munmap(a->buf, a->size) != 0) {
-        log_error("arena_destroy: Failed to munmap %s", strerror(errno));
+        log_error("arena_destroy: Failed to munmap %S", PLATFORM_ERROR_STR);
         assert(0);
         return;
     }

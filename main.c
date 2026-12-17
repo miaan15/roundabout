@@ -1,19 +1,55 @@
 #include "core.h"
 
+IN_VAR bool running = true;
+
+IN LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
+    if (msg == WM_CLOSE) {
+        running = false;
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wparam, lparam);
+}
+
 int main() {
-    core_init();
+    HINSTANCE hinstance = GetModuleHandleW(NULL);
 
-    log_info("I'll be the roundabout");
+    WNDCLASSW wndclass = {0};
+    wndclass.lpfnWndProc    = window_proc;
+    wndclass.hInstance      = hinstance;
+    wndclass.hCursor        = LoadCursorW(NULL, IDC_ARROW);
+    wndclass.hbrBackground  = NULL;
+    wndclass.lpszClassName  = L"roundabout";
+    RegisterClassW(&wndclass);
 
-    String s = string("The words will make you out 'n' out");
+    DWORD wnd_exstyle   = 0;
+    DWORD wnd_style     = WS_OVERLAPPEDWINDOW;
 
-    log_debug("%s", s);
+    RECT wnd_rect = { 0, 0, 1280, 720 };
+    AdjustWindowRectEx(&wnd_rect, wnd_style, FALSE, wnd_exstyle);
 
-    u32 m       = 0b100101;
-    bool b      = 1;
-    f32 v[3]    = { 2, 5.2, 4 };
+    HWND hwnd = CreateWindowExW(
+        wnd_exstyle,
+        L"roundabout",
+        L"Roundabout",
+        wnd_style,
+        CW_USEDEFAULT, CW_USEDEFAULT,
+        wnd_rect.right - wnd_rect.left,
+        wnd_rect.bottom - wnd_rect.top,
+        NULL,
+        NULL,
+        hinstance,
+        NULL
+    );
+    ShowWindow(hwnd, SW_SHOW);
 
-    log_debug("I spend the day your way");
+    MSG msg;
+    while (running) {
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
+            DispatchMessageW(&msg);
+        }
+    }
 
-    log_warn("%m %% %b ; %p ; %v $ %[", m, b, &m, v);
+    DestroyWindow(hwnd);
+
+    return 0;
 }

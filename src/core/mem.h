@@ -2,7 +2,6 @@
 #define CORE_MEM_h
 
 #include "def.h"
-
 #include <string.h>
 
 #define KB(x) ((usize)(x) * 1024ULL)

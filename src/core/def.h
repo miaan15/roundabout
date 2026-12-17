@@ -15,34 +15,6 @@
 #define IN_VAR  static
 #define EX_VAR  extern
 
-// Platform
-#define PLATFORM_WINDOWS        0
-#define PLATFORM_LINUX          0
-#define PLATFORM_ANDROID        0
-#define PLATFORM_MACOS          0
-
-#if defined(_WIN32) || defined(_WIN64)
-    #undef  PLATFORM_WINDOWS
-    #define PLATFORM_WINDOWS    1
-#endif
-
-#if defined(__linux__) && !defined(__ANDROID__)
-    #undef  PLATFORM_LINUX
-    #define PLATFORM_LINUX      1
-#endif
-
-#if defined(__ANDROID__)
-    #undef  PLATFORM_ANDROID
-    #define PLATFORM_ANDROID    1
-#endif
-
-#if defined(__APPLE__) && defined(__MACH__)
-    #undef  PLATFORM_MACOS
-    #define PLATFORM_MACOS      1
-#endif
-
-#define PLATFORM_POSIX (PLATFORM_LINUX || PLATFORM_ANDROID || PLATFORM_MACOS)
-
 // Alias
 typedef int8_t      i8;
 typedef int16_t     i16;
